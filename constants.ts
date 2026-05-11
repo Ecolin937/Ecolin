@@ -8,7 +8,7 @@ export const COURSES: CourseData[] = [
     color: "border-orange-200 hover:border-orange-400",
     icon: "🇪🇸",
     pricing: [
-      { durationLabel: "15 min (OFFRE)", durationMinutes: 15, price: 0, currency: "€" },
+      { durationLabel: "15 min", durationMinutes: 15, price: 0, currency: "€" },
       { durationLabel: "20 minutes", durationMinutes: 20, price: 5.99, currency: "€" },
       { durationLabel: "30 minutes", durationMinutes: 30, price: 11.99, currency: "€" },
       { durationLabel: "1 heure", durationMinutes: 60, price: 23.99, currency: "€" },
@@ -48,7 +48,6 @@ export const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
     gradient: "from-blue-500 to-indigo-600",
     buttonColor: "bg-indigo-600 hover:bg-indigo-700",
     features: [
-      "Fonctionnalités intelligentes de l'app (IA)",
       "1 cours GRATUIT / semaine (Espagnol, FR ou Info)",
       "Cours de meilleure qualité (Professeurs Senior)",
       "Personnalisation des cours",
@@ -69,10 +68,8 @@ export const SUBSCRIPTION_PLANS: SubscriptionPlan[] = [
       "Cours de Français ILLIMITÉS",
       "Cours d'Informatique ILLIMITÉS",
       "Tous les avantages PREMIUM inclus",
-      "Fonctionnalités IA avancées & illimitées",
       "Personnalisation totale (Cours, Mails, App)",
       "Accès aux événements privés Ecolin",
-      "Badge VIP+ sur votre profil",
       "ET ENCORE PLUS D'AVANTAGES !"
     ]
   }

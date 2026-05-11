@@ -1,6 +1,6 @@
 {
-  "name": "Ecolin AI - L'Éducation du Futur",
-  "description": "Plateforme d'apprentissage révolutionnaire combinant cours particuliers (Langues & IT) et intelligence artificielle avancée pour une progression 10x plus rapide.",
+  "name": "Ecolin - L'Excellence Éducative",
+  "description": "Plateforme d'apprentissage premium proposant des cours particuliers en Langues et Informatique avec des experts dédiés.",
   "requestFramePermissions": [
     "microphone"
   ]
