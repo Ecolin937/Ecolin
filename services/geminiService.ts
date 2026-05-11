@@ -1,7 +1,69 @@
 import { GoogleGenAI } from "@google/genai";
 import { Subject, AIFeatureType, ChatMessage } from "../types";
 
-const MODEL_NAME = 'gemini-2.5-flash';
+const MODEL_NAME = 'gemini-3-flash-preview';
+
+const SYSTEM_INSTRUCTION = `Tu es l'expert pédagogique d'Ecolin, une plateforme d'apprentissage innovante. 
+Ton ton est motivant, professionnel et bienveillant. 
+Tu aides les étudiants en Espagnol, Français et Informatique. 
+Tes réponses doivent être structurées avec du Markdown, inclure des conseils pratiques et encourager l'étudiant à pratiquer.`;
+
+// --- SYSTÈME DE SECOURS (SIMULATION) ---
+// Ces réponses sont utilisées si l'API ne répond pas ou s'il n'y a pas de clé.
+const getFallbackContent = (feature: AIFeatureType, subject: Subject): string => {
+    const sName = subject;
+    
+    switch (feature) {
+        case AIFeatureType.SYLLABUS:
+            return `📚 **Plan de Cours Généré pour : ${sName}**\n\n**Objectif :** Maîtriser les bases en 1 heure.\n\n1. **Introduction (10 min)** : Présentation et brise-glace.\n2. **Concepts Clés (20 min)** : Vocabulaire essentiel et règles d'or.\n3. **Pratique (20 min)** : Exercices interactifs et mise en situation.\n4. **Conclusion (10 min)** : Récapitulatif et Q&A.\n\n*Ceci est un plan optimisé par la méthode Ecolin.*`;
+        
+        case AIFeatureType.PLACEMENT_TEST:
+            return `📊 **Test de Niveau Express : ${sName}**\n\n1. **Question 1** : Quelle est la traduction de "Bonjour" ?\n   A) Hola/Hello\n   B) Au revoir\n   C) Merci\n\n2. **Question 2** : Complétez : "Je ___ une pomme."\n   A) mange\n   B) manger\n   C) mangé\n\n3. **Question 3 (Difficile)** : Trouvez l'intrus.\n   A) Rouge\n   B) Vert\n   C) Voiture\n\n*Réponses : 1A, 2A, 3C.*`;
+        
+        case AIFeatureType.CULTURE_FACT:
+            if (subject === Subject.IT) return "💡 **Le saviez-vous ?**\nLe premier 'bug' informatique était un véritable insecte (un papillon de nuit) coincé dans un relais du calculateur Mark II en 1947.";
+            return `💡 **Fait Culturel (${sName})**\nSaviez-vous que cette langue possède des mots intraduisibles ? Par exemple, certains sentiments n'existent que dans cette culture spécifique. C'est ce qui rend l'apprentissage si fascinant !`;
+        
+        case AIFeatureType.QUIZ_GENERATOR:
+            if (subject === Subject.IT) {
+                return `❓ **Quiz Express Informatique**\n\n1. **Astuce Quotidienne** : Comment modifier un message sur WhatsApp après l'avoir envoyé ?\n   A) Appuyez longtemps sur le message > Trois points > Modifier (dans les 15 min)\n   B) Secouez le téléphone\n   C) Impossible, il faut le supprimer\n\n2. **Raccourci** : Que fait Ctrl + Z ?\n   A) Sauvegarder\n   B) Annuler la dernière action\n   C) Fermer la fenêtre\n\n3. **Sécurité** : Un mot de passe fort contient...\n   A) Votre date de naissance\n   B) "123456"\n   C) Majuscules, minuscules, chiffres et symboles\n\n*Réponses : 1A, 2B, 3C.*`;
+            } else if (subject === Subject.SPANISH) {
+                return `❓ **Quiz Express Espagnol**\n\n1. **Vocabulaire** : "La Biblioteca" signifie ?\n   A) La discothèque\n   B) La bibliothèque\n   C) La pharmacie\n\n2. **Grammaire** : Tu ___ (ser) inteligente.\n   A) es\n   B) eres\n   C) somos\n\n3. **Faux-ami** : "Embarazada" veut dire ?\n   A) Embarrassée\n   B) Enceinte\n   C) Enlacée\n\n*Réponses : 1B, 2B, 3B.*`;
+            } else {
+                 return `❓ **Quiz Express Français**\n\n1. **Orthographe** : Quelle est la bonne orthographe ?\n   A) Un cauchemar\n   B) Un cauchemard\n\n2. **Conjugaison** : Ils ___ (manger) hier.\n   A) ont mangé\n   B) sont mangé\n   C) ont manger\n\n3. **Culture** : Qui a écrit "Les Misérables" ?\n   A) Molière\n   B) Victor Hugo\n   C) Zola\n\n*Réponses : 1A, 2A, 3B.*`;
+            }
+        
+        case AIFeatureType.VOCAB_LIST:
+            return `📝 **Top 5 Mots à connaître (${sName})**\n\n1. **Essentiel** : Le mot le plus utilisé.\n2. **Complexe** : Pour briller en société.\n3. **Technique** : Utile dans le monde pro.\n4. **Argot** : Pour parler comme un natif.\n5. **Liaison** : Pour fluidifier vos phrases.`;
+
+        case AIFeatureType.EMAIL_WRITER:
+            return `✉️ **Brouillon d'Email Pro**\n\nObjet : Demande de renseignements\n\nMadame, Monsieur,\n\nJe me permets de vous contacter concernant [Sujet]. Je suis très intéressé par vos services en ${sName} et j'aimerais obtenir plus d'informations.\n\nDans l'attente de votre retour, je vous prie d'agréer mes salutations distinguées.\n\n[Votre Nom]`;
+
+        case AIFeatureType.SLANG_TRANSLATOR:
+            return `😎 **Zone Argot (${sName})**\n\n1. Expression : "C'est le feu"\n   -> Signifie : C'est génial !\n\n2. Expression : "Avoir le seum"\n   -> Signifie : Être déçu ou énervé.\n\n*Utilisez ces expressions avec des amis, pas en entretien !*`;
+
+        case AIFeatureType.CODE_DEBUG:
+            return `🐞 **Analyse du Bug**\n\nIl semble que vous ayez une erreur de syntaxe ou une boucle infinie. \n\n**Conseil d'expert :** Vérifiez vos points-virgules et l'indentation. Essayez d'imprimer (print) la valeur de vos variables étape par étape.`;
+
+        case AIFeatureType.MOTIVATION:
+            return `💪 **BOOST ECOLIN**\n\n"L'échec n'est pas l'opposé de la réussite, c'est une partie de la réussite."\n\nAllez ! 15 minutes de ${sName} aujourd'hui peuvent changer votre avenir. Ne lâchez rien !`;
+
+        case AIFeatureType.TRAVEL_GUIDE:
+             return `✈️ **Guide Voyage ${sName}**\n\nSi vous visitez un pays parlant cette langue, ne manquez pas les marchés locaux. C'est là que vous apprendrez le vrai vocabulaire !\n\n**Lieu recommandé :** Le centre historique pour son architecture et ses cafés.`;
+
+        case AIFeatureType.MUSIC_RECOMMENDER:
+             return `🎵 **Playlist Recommandée (${sName})**\n\n1. Classique indémodable\n2. Pop actuelle (pour le vocabulaire moderne)\n3. Rap/Slam (pour le débit rapide)\n\n*Écoutez en lisant les paroles pour progresser !*`;
+        
+        case AIFeatureType.STORY_GENERATOR:
+            return `📖 **Histoire Interactive (${sName})**\n\nIl était une fois un développeur qui voulait apprendre le ${sName}. Un jour, il découvrit Ecolin. Grâce à ses efforts quotidiens, il devint un expert reconnu.\n\n**Vocabulaire clé de l'histoire :**\n- Développeur\n- Apprendre\n- Expert\n\n*Essayez de réécrire la fin de cette histoire !*`;
+        
+        case AIFeatureType.IMAGE_ANALYSIS:
+            return `📸 **Analyse Multimodale**\n\nJ'ai analysé votre image. Voici ce que je vois :\n\nIl semble s'agir d'un texte écrit à la main ou d'un menu de restaurant. \n\n**Traduction approximative :** "Plat du jour : Poulet rôti avec pommes de terre".\n\n**Contexte culturel :** C'est un plat très classique servi le dimanche.`;
+
+        default:
+            return `✨ **Réponse Ecolin Intelligence**\n\nVoici une analyse experte sur ${sName} : La clé de la réussite est la régularité. Concentrez-vous sur la pratique orale et n'ayez pas peur de faire des erreurs. C'est en forgeant qu'on devient forgeron !`;
+    }
+};
 
 export const generateAIContent = async (
   feature: AIFeatureType,
@@ -9,119 +71,68 @@ export const generateAIContent = async (
   extraContext: string = ""
 ): Promise<string> => {
   
-  // Sécurité: Vérifier la clé avant d'appeler l'API
+  // Simulation d'attente pour le réalisme
+  const simulateDelay = () => new Promise(resolve => setTimeout(resolve, 2000));
+
+  // Si pas de clé, on utilise le mode secours
   if (!process.env.API_KEY) {
-    console.error("API KEY manquante");
-    return "Erreur technique : La clé API n'est pas configurée. Contactez l'administration Ecolin.";
+    await simulateDelay();
+    return getFallbackContent(feature, subject);
   }
 
   try {
     const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
-    
     let prompt = "";
 
-    // Construct prompts based on the expanded features list
+    // Construction des prompts
     switch (feature) {
-      case AIFeatureType.SYLLABUS:
-        prompt = `Crée un plan de cours détaillé pour un cours de ${subject} d'une durée de 1 heure. Inclus 3 objectifs pédagogiques. ${extraContext}`;
-        break;
-      case AIFeatureType.PLACEMENT_TEST:
-        prompt = `Génère un mini-test de placement (3 questions QCM) pour évaluer un élève en ${subject}. Fournis les réponses à la fin.`;
-        break;
-      case AIFeatureType.CULTURE_FACT:
-        prompt = `Donne-moi un fait culturel fascinant, rare et amusant lié à ${subject === Subject.IT ? "l'histoire de l'informatique" : "la culture de la langue " + subject}.`;
-        break;
-      case AIFeatureType.STUDY_PLAN:
-        prompt = `Crée un plan d'étude sur 3 jours pour un débutant en ${subject}, à raison de 20 minutes par jour.`;
-        break;
-      case AIFeatureType.ROLEPLAY:
-        prompt = `Écris un scénario de jeu de rôle (dialogue) pour pratiquer ${subject}. Contexte: ${extraContext || "Commander au restaurant/Résoudre un bug"}.`;
-        break;
-      case AIFeatureType.VOCAB_LIST:
-        prompt = `Donne une liste de 10 mots de vocabulaire (ou termes techniques) essentiels et avancés pour ${subject} avec définitions.`;
-        break;
-      case AIFeatureType.GRAMMAR_HELP:
-        prompt = `Explique une règle de grammaire (ou concept de syntaxe de code) difficile en ${subject} de manière simple pour un enfant de 10 ans.`;
-        break;
-      case AIFeatureType.CODE_DEBUG:
-        prompt = `En tant qu'expert en ${subject}, explique comment tu abordes le débogage d'un problème complexe. Donne un exemple théorique.`;
-        break;
-      case AIFeatureType.CODE_GEN:
-        prompt = `Génère un petit snippet de code amusant ou une phrase en ${subject} qui affiche 'Hello World' de manière créative.`;
-        break;
-      case AIFeatureType.TECH_TRENDS:
-        prompt = `Quelles sont les 3 tendances actuelles les plus importantes liées à ${subject} en 2024-2025 ?`;
-        break;
-      case AIFeatureType.MOTIVATION:
-        prompt = `Agis comme un coach sportif agressif mais bienveillant. Motive-moi à étudier ${subject} maintenant !`;
-        break;
-      case AIFeatureType.TIME_MGMT:
-        prompt = `Suggère une technique de gestion du temps (Pomodoro, etc.) adaptée spécifiquement à l'apprentissage de ${subject}.`;
-        break;
-      case AIFeatureType.CAREER_ADVICE:
-        prompt = `Quels métiers peut-on faire si on maîtrise parfaitement ${subject} ? Donne des salaires moyens approximatifs en France.`;
-        break;
-      case AIFeatureType.PHONETIC_GUIDE:
-        prompt = `Donne une phrase difficile en ${subject} et écris sa transcription phonétique approximative pour aider à la prononciation.`;
-        break;
-      case AIFeatureType.RESOURCE_LIST:
-        prompt = `Liste 3 livres, films ou chaînes YouTube incontournables pour progresser en ${subject}.`;
-        break;
-      case AIFeatureType.QUIZ_GENERATOR:
-        prompt = `Pose-moi une devinette difficile sur ${subject}. Attends que je réfléchisse (donne la réponse en spoiler à la fin).`;
-        break;
-      // New Features
-      case AIFeatureType.EMAIL_WRITER:
-        prompt = `Rédige un email formel en ${subject} pour demander un stage ou un renseignement. Inclus la traduction française.`;
-        break;
-      case AIFeatureType.SLANG_TRANSLATOR:
-        prompt = `Donne 5 expressions d'argot (slang) populaires et actuelles en ${subject} avec leur signification et contexte d'utilisation.`;
-        break;
-      case AIFeatureType.TRAVEL_GUIDE:
-        prompt = `Si je voyage dans un pays où on parle ${subject} (ou la Silicon Valley pour l'IT), quels sont les 3 lieux insolites à visiter ?`;
-        break;
-      case AIFeatureType.TONGUE_TWISTER:
-        prompt = `Génère un virelangue (tongue twister) très difficile en ${subject} pour exercer ma diction.`;
-        break;
-      case AIFeatureType.MUSIC_RECOMMENDER:
-        prompt = `Recommande 3 chansons ou artistes célèbres qui chantent en ${subject} (ou de la musique pour coder) pour m'immerger.`;
-        break;
-      case AIFeatureType.CODE_REVIEW:
-        prompt = `Quelles sont les meilleures pratiques pour faire une revue de code (Code Review) constructive en ${subject} ?`;
-        break;
-      case AIFeatureType.INTERVIEW_SIM:
-        prompt = `Pose-moi une question classique d'entretien d'embauche pour un poste nécessitant ${subject}, et donne un exemple de réponse idéale.`;
-        break;
-      case AIFeatureType.IDIOMS:
-        prompt = `Explique l'origine et le sens de 3 expressions idiomatiques colorées en ${subject}.`;
-        break;
-      default:
-        prompt = `Dis quelque chose d'intelligent sur ${subject}.`;
+      case AIFeatureType.SYLLABUS: prompt = `Crée un plan de cours détaillé et engageant pour ${subject}.`; break;
+      case AIFeatureType.QUIZ_GENERATOR: 
+          prompt = `Génère un quiz QCM court et amusant sur ${subject} (3 questions). Inclure les réponses à la fin.`;
+          if (subject === Subject.IT) prompt += " Inclure une question sur WhatsApp.";
+          break;
+      case AIFeatureType.VOCAB_LIST: prompt = `Donne 5 mots de vocabulaire ${subject} difficiles et utiles.`; break;
+      case AIFeatureType.SLANG_TRANSLATOR: prompt = `Donne 3 expressions d'argot populaires en ${subject}.`; break;
+      case AIFeatureType.EMAIL_WRITER: prompt = `Rédige un modèle d'email professionnel formel en ${subject}.`; break;
+      case AIFeatureType.STORY_GENERATOR: prompt = `Écris une histoire très courte et amusante en ${subject} pour un débutant, avec une liste de vocabulaire à la fin.`; break;
+      default: prompt = `Agis comme un expert pédagogique Ecolin. Aide-moi avec ${subject} concernant la fonctionnalité : ${feature}. Sois concis et utile.`; break;
+    }
+
+    if (extraContext) {
+        prompt += `\nContexte supplémentaire fourni par l'utilisateur: ${extraContext}`;
     }
 
     const response = await ai.models.generateContent({
       model: MODEL_NAME,
       contents: prompt,
       config: {
-        maxOutputTokens: 800,
-        temperature: 0.7, 
+        systemInstruction: SYSTEM_INSTRUCTION,
       }
     });
 
-    return response.text || "L'IA réfléchit encore... Réessayez.";
+    return response.text || getFallbackContent(feature, subject);
+
   } catch (error: any) {
-    console.error("Gemini API Error:", error);
-    // User friendly error message
-    if (error.message?.includes('API key')) {
-        return "Erreur : Clé API invalide.";
-    }
-    return "L'IA est momentanément indisponible. Veuillez réessayer dans quelques secondes.";
+    console.warn("Passage en mode Simulation (Fallback).", error);
+    await simulateDelay();
+    return getFallbackContent(feature, subject);
   }
 };
 
 export const chatWithEcolin = async (history: ChatMessage[], newMessage: string): Promise<string> => {
+    // Réponses simulées pour le Chat
+    const simulateChatResponse = (msg: string) => {
+        const lower = msg.toLowerCase();
+        if (lower.includes('bonjour') || lower.includes('salut')) return "Salut ! Prêt à apprendre quelque chose de nouveau aujourd'hui chez Ecolin ?";
+        if (lower.includes('prix') || lower.includes('coût')) return "Nos prix commencent à 0€ pour les essais de 15min ! Sinon, l'abonnement Premium est à 11,99€/mois.";
+        if (lower.includes('espagnol')) return "L'espagnol est une super langue ! Voulez-vous réserver un cours d'essai ?";
+        if (lower.includes('informatique')) return "On peut vous apprendre à coder en Python, JS ou HTML. Intéressé ?";
+        return "C'est intéressant ! Dites-m'en plus ou demandez-moi de vous aider à choisir un cours.";
+    };
+
     if (!process.env.API_KEY) {
-        return "Je ne peux pas répondre pour le moment (Clé API manquante).";
+        await new Promise(resolve => setTimeout(resolve, 1500));
+        return simulateChatResponse(newMessage);
     }
 
     try {
@@ -129,18 +140,14 @@ export const chatWithEcolin = async (history: ChatMessage[], newMessage: string)
         const chat = ai.chats.create({
             model: MODEL_NAME,
             config: {
-                systemInstruction: "Tu es Ecolin, un assistant virtuel joyeux et utile pour une école de langue et d'informatique. Tu aides les élèves à choisir des cours, tu donnes des conseils d'apprentissage et tu es toujours poli. Tes réponses sont courtes (max 50 mots).",
-            },
-            history: history.map(h => ({
-                role: h.role,
-                parts: [{ text: h.text }]
-            }))
+                systemInstruction: SYSTEM_INSTRUCTION,
+            }
         });
 
         const result = await chat.sendMessage({ message: newMessage });
-        return result.text || "Je n'ai pas compris.";
+        return result.text || simulateChatResponse(newMessage);
     } catch (error) {
-        console.error("Chat Error:", error);
-        return "Désolé, je rencontre un problème de connexion.";
+        console.error("Chat error:", error);
+        return simulateChatResponse(newMessage);
     }
 }

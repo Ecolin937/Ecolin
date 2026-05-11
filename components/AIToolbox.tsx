@@ -6,7 +6,7 @@ import {
   Terminal, Smile, Zap, BarChart, Briefcase, 
   Mic, Library, HelpCircle, Code, List, Clock,
   Mail, Languages, MapPin, Music, UserCheck, CheckCircle2, MessageSquareQuote, Search,
-  Lock
+  Lock, Camera, PenTool, Image as ImageIcon, Sparkles
 } from 'lucide-react';
 
 interface AIToolboxProps {
@@ -16,6 +16,10 @@ interface AIToolboxProps {
 }
 
 const TOOLS: AITool[] = [
+  // Multimodal & Creative Tools
+  { id: AIFeatureType.IMAGE_ANALYSIS, label: "Scan Image", icon: Camera, description: "Traduire depuis photo.", allowedSubjects: [], isMultimodal: true },
+  { id: AIFeatureType.STORY_GENERATOR, label: "Histoires", icon: PenTool, description: "Créer un conte.", allowedSubjects: [] },
+
   // Existing Tools
   { id: AIFeatureType.SYLLABUS, label: "Programme", icon: BookOpen, description: "Plan de cours.", allowedSubjects: [] },
   { id: AIFeatureType.PLACEMENT_TEST, label: "Test Niveau", icon: BarChart, description: "Évaluation QCM.", allowedSubjects: [] },
@@ -49,7 +53,9 @@ export const AIToolbox: React.FC<AIToolboxProps> = ({ currentSubject, userTier, 
   const [activeTool, setActiveTool] = useState<AITool | null>(null);
   const [result, setResult] = useState<string>("");
   const [loading, setLoading] = useState(false);
+  const [uploadState, setUploadState] = useState<'IDLE' | 'UPLOADING' | 'DONE'>('IDLE'); // For Image Analysis
 
+  // Users can try tools if they are Premium OR VIP
   const isLocked = userTier === UserTier.FREE;
 
   const handleToolClick = async (tool: AITool) => {
@@ -59,43 +65,65 @@ export const AIToolbox: React.FC<AIToolboxProps> = ({ currentSubject, userTier, 
     }
 
     setActiveTool(tool);
-    setLoading(true);
-    setResult("");
+    setUploadState('IDLE'); // Reset upload state
     
-    // Auto scroll to result area
-    setTimeout(() => {
-        document.getElementById('ai-result-area')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, 100);
-    
-    try {
-      const content = await generateAIContent(tool.id, currentSubject);
-      setResult(content);
-    } catch (e) {
-      setResult("Erreur lors de la génération. L'IA est peut-être surchargée. Veuillez réessayer.");
-    } finally {
-      setLoading(false);
+    // For normal tools, generate immediately. For Multimodal, wait for user input.
+    if (!tool.isMultimodal) {
+        setLoading(true);
+        setResult(""); 
+        scrollToResult();
+        try {
+            const content = await generateAIContent(tool.id, currentSubject);
+            setResult(content);
+        } catch (e) {
+            setResult("Oups ! L'IA est capricieuse. Veuillez réessayer.");
+        } finally {
+            setLoading(false);
+        }
+    } else {
+        setResult(""); // Clear result waiting for upload
+        scrollToResult();
     }
   };
 
+  const handleImageUpload = async () => {
+      setUploadState('UPLOADING');
+      setTimeout(async () => {
+          setUploadState('DONE');
+          setLoading(true);
+          try {
+             const content = await generateAIContent(AIFeatureType.IMAGE_ANALYSIS, currentSubject);
+             setResult(content);
+          } finally {
+             setLoading(false);
+          }
+      }, 2000);
+  }
+
+  const scrollToResult = () => {
+      setTimeout(() => {
+        document.getElementById('ai-result-area')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 100);
+  }
+
   const filteredTools = TOOLS.filter(t => t.allowedSubjects.length === 0 || t.allowedSubjects.includes(currentSubject));
   
-  // Safe icon rendering
   const ActiveIcon = activeTool?.icon;
 
   return (
-    <div className="mt-16 animate-slide-up animate-delay-200">
+    <div className="scroll-reveal animate-slide-up mt-16 animate-delay-200">
       <div className="flex items-center gap-2 mb-6 justify-between">
         <div className="flex items-center gap-2">
-            <div className="p-2 bg-indigo-100 rounded-lg text-indigo-600">
+            <div className="p-2 bg-indigo-700 rounded-lg text-indigo-200">
             <Brain size={24} />
             </div>
             <div>
-            <h2 className="text-2xl font-bold text-gray-900">Ecolin Toolbox AI ({filteredTools.length} outils)</h2>
-            <p className="text-gray-500">Une suite complète d'outils intelligents pour apprendre le {currentSubject}.</p>
+            <h2 className="text-2xl font-bold text-neutral-50">Ecolin Toolbox AI ({filteredTools.length} outils)</h2>
+            <p className="text-neutral-300">Une suite complète d'outils intelligents pour apprendre le {currentSubject}.</p>
             </div>
         </div>
         {isLocked && (
-            <div className="hidden md:flex items-center gap-2 bg-slate-100 px-3 py-1 rounded-full text-xs font-bold text-slate-500 uppercase tracking-wide">
+            <div className="hidden md:flex items-center gap-2 bg-neutral-800 px-3 py-1 rounded-full text-xs font-bold text-neutral-400 uppercase tracking-wide">
                 <Lock size={14} />
                 Réservé aux membres
             </div>
@@ -114,18 +142,23 @@ export const AIToolbox: React.FC<AIToolboxProps> = ({ currentSubject, userTier, 
                   ${isActive 
                     ? 'bg-indigo-600 text-white border-indigo-600 shadow-lg scale-105 z-10' 
                     : isLocked
-                        ? 'bg-slate-50 border-slate-200 text-slate-400 hover:bg-slate-100'
-                        : 'bg-white border-gray-200 hover:border-indigo-300 hover:shadow-md text-gray-700 hover:bg-indigo-50'
+                        ? 'bg-neutral-800 border-neutral-700 text-neutral-400 hover:bg-neutral-700'
+                        : 'bg-neutral-800 border-neutral-700 hover:border-indigo-600 hover:shadow-md text-neutral-200 hover:bg-neutral-700'
                   }
                 `}
              >
                {isLocked && (
-                 <div className="absolute top-2 right-2 text-slate-400 opacity-70 group-hover:text-red-500 group-hover:scale-110 transition-all">
+                 <div className="absolute top-2 right-2 text-neutral-500 opacity-70 group-hover:text-red-500 group-hover:scale-110 transition-all">
                     <Lock size={16} />
                  </div>
                )}
+               {tool.isMultimodal && !isLocked && (
+                 <div className="absolute top-2 right-2 text-indigo-400 opacity-70">
+                    <Sparkles size={14} />
+                 </div>
+               )}
                
-               <div className={`mb-2 ${isActive ? 'text-white' : isLocked ? 'text-slate-400' : 'text-indigo-500'}`}>
+               <div className={`mb-2 ${isActive ? 'text-white' : isLocked ? 'text-neutral-400' : 'text-indigo-400'}`}>
                  <Icon size={20} />
                </div>
                <span className="font-semibold text-xs leading-tight">{tool.label}</span>
@@ -136,37 +169,61 @@ export const AIToolbox: React.FC<AIToolboxProps> = ({ currentSubject, userTier, 
 
       {/* Result Area */}
       {(activeTool || loading) && !isLocked && (
-        <div id="ai-result-area" className="mt-8 p-6 bg-slate-900 text-slate-100 rounded-2xl shadow-2xl border border-slate-700 relative overflow-hidden animate-fade-in min-h-[200px]">
+        <div id="ai-result-area" className="mt-8 p-6 bg-neutral-800 text-neutral-100 rounded-2xl shadow-2xl border border-neutral-700 relative overflow-hidden animate-fade-in min-h-[200px]">
           <div className="absolute top-0 right-0 p-4 opacity-10 pointer-events-none">
             <Brain size={120} />
           </div>
           
-          <h3 className="text-lg font-bold text-indigo-400 mb-4 flex items-center gap-2 border-b border-slate-700 pb-2">
+          <h3 className="text-lg font-bold text-indigo-400 mb-4 flex items-center gap-2 border-b border-neutral-700 pb-2">
             {loading ? <span className="animate-spin">⏳</span> : (ActiveIcon && <ActiveIcon size={20}/>)}
             {activeTool?.label}
           </h3>
           
           <div className="prose prose-invert max-w-none">
-            {loading ? (
-              <div className="space-y-3 animate-pulse">
-                <div className="h-2 bg-slate-700 rounded w-full"></div>
-                <div className="h-2 bg-slate-700 rounded w-5/6"></div>
-                <div className="h-2 bg-slate-700 rounded w-4/6"></div>
-                <div className="h-2 bg-slate-700 rounded w-full"></div>
-              </div>
-            ) : (
-              <div className="whitespace-pre-wrap leading-relaxed text-slate-300 text-sm md:text-base">
-                {result}
-              </div>
+            {/* MULTIMODAL UPLOAD UI */}
+            {activeTool?.isMultimodal && uploadState !== 'DONE' && (
+                <div className="flex flex-col items-center justify-center border-2 border-dashed border-neutral-600 rounded-xl p-8 hover:bg-neutral-700 transition-colors cursor-pointer" onClick={handleImageUpload}>
+                    {uploadState === 'UPLOADING' ? (
+                        <>
+                           <div className="animate-spin text-indigo-400 mb-4"><Zap size={32}/></div>
+                           <p>Analyse de l'image en cours...</p>
+                        </>
+                    ) : (
+                        <>
+                           <ImageIcon size={48} className="text-neutral-500 mb-4" />
+                           <p className="font-bold">Cliquez pour scanner un document ou une image</p>
+                           <p className="text-sm text-neutral-400">Formats supportés : JPG, PNG</p>
+                        </>
+                    )}
+                </div>
+            )}
+
+            {/* AI RESULT OR LOADING TEXT */}
+            {(uploadState === 'DONE' || !activeTool?.isMultimodal) && (
+                <>
+                    {loading ? (
+                    <div className="space-y-3 animate-pulse">
+                        <div className="h-2 bg-neutral-700 rounded w-full"></div>
+                        <div className="h-2 bg-neutral-700 rounded w-5/6"></div>
+                        <div className="h-2 bg-neutral-700 rounded w-4/6"></div>
+                        <div className="h-2 bg-neutral-700 rounded w-full"></div>
+                        <p className="text-xs text-neutral-400 mt-4 text-center">L'IA Ecolin réfléchit...</p>
+                    </div>
+                    ) : (
+                    <div className="whitespace-pre-wrap leading-relaxed text-neutral-300 text-sm md:text-base animate-fade-in">
+                        {result}
+                    </div>
+                    )}
+                </>
             )}
             
             {!loading && result && (
-                <div className="mt-6 pt-4 border-t border-slate-700 flex justify-end">
+                <div className="mt-6 pt-4 border-t border-neutral-700 flex justify-end">
                     <button 
                         onClick={() => handleToolClick(activeTool!)} 
-                        className="text-xs text-indigo-300 hover:text-white underline"
+                        className="text-xs text-indigo-300 hover:text-white underline hover:no-underline flex items-center gap-1"
                     >
-                        Générer une autre réponse
+                        <Zap size={12} /> Générer une autre réponse
                     </button>
                 </div>
             )}

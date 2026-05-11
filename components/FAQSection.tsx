@@ -28,28 +28,28 @@ export const FAQSection: React.FC = () => {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (
-    <div className="max-w-3xl mx-auto py-16 px-4">
+    <div className="scroll-reveal animate-fade-in max-w-3xl mx-auto py-16 px-4">
       <div className="text-center mb-10">
-        <h2 className="text-3xl font-bold text-gray-900 flex items-center justify-center gap-2">
-          <HelpCircle className="text-indigo-600" />
+        <h2 className="text-3xl font-bold text-neutral-50 flex items-center justify-center gap-2">
+          <HelpCircle className="text-indigo-400" />
           Foire Aux Questions
         </h2>
-        <p className="text-gray-500 mt-2">Tout ce que vous devez savoir sur l'esprit Ecolin.</p>
+        <p className="text-neutral-300 mt-2">Tout ce que vous devez savoir sur l'esprit Ecolin.</p>
       </div>
 
       <div className="space-y-4">
         {FAQS.map((faq, idx) => (
-          <div key={idx} className="border border-gray-200 rounded-2xl bg-white overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+          <div key={idx} className="scroll-reveal animate-slide-up animate-delay-100 border border-neutral-700 rounded-2xl bg-neutral-800 overflow-hidden shadow-sm hover:shadow-md transition-shadow">
             <button 
               onClick={() => setOpenIndex(openIndex === idx ? null : idx)}
-              className="w-full flex items-center justify-between p-5 text-left font-semibold text-gray-800 focus:outline-none"
+              className="w-full flex items-center justify-between p-5 text-left font-semibold text-neutral-50 focus:outline-none"
             >
               <span>{faq.question}</span>
-              {openIndex === idx ? <ChevronUp className="text-indigo-600" /> : <ChevronDown className="text-gray-400" />}
+              {openIndex === idx ? <ChevronUp className="text-indigo-400" /> : <ChevronDown className="text-neutral-400" />}
             </button>
             
             {openIndex === idx && (
-              <div className="px-5 pb-5 text-gray-600 leading-relaxed border-t border-gray-50 bg-gray-50/50 pt-4 animate-fade-in">
+              <div className="px-5 pb-5 text-neutral-300 leading-relaxed border-t border-neutral-700 bg-neutral-900/50 pt-4 animate-fade-in">
                 {faq.answer}
               </div>
             )}

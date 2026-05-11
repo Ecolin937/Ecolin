@@ -6,19 +6,20 @@ interface CourseCardProps {
   course: CourseData;
   onSelect: (course: CourseData, pricing: PricingOption) => void;
   selectedPricing: PricingOption | null;
+  animationDelay?: string; // New prop for staggered animation
 }
 
-export const CourseCard: React.FC<CourseCardProps> = ({ course, onSelect, selectedPricing }) => {
+export const CourseCard: React.FC<CourseCardProps> = ({ course, onSelect, selectedPricing, animationDelay = '' }) => {
   return (
-    <div className={`relative overflow-hidden rounded-2xl border transition-all duration-300 hover:shadow-xl ${course.color} bg-white group hover:-translate-y-1`}>
+    <div className={`scroll-reveal animate-slide-up ${animationDelay} relative overflow-hidden rounded-2xl border transition-all duration-300 hover:shadow-xl ${course.color} bg-neutral-800 group hover:-translate-y-1`}>
       <div className="p-6">
         <div className="flex items-center gap-3 mb-4">
-          <div className={`p-3 rounded-lg bg-gray-50 text-2xl`}>
+          <div className={`p-3 rounded-lg bg-neutral-700 text-2xl`}>
              <span className="text-3xl">{course.icon}</span>
           </div>
           <div>
-            <h3 className="text-xl font-bold text-gray-900">{course.subject}</h3>
-            <p className="text-sm text-gray-500 line-clamp-2">{course.description}</p>
+            <h3 className="text-xl font-bold text-neutral-50">{course.subject}</h3>
+            <p className="text-sm text-neutral-300 line-clamp-2">{course.description}</p>
           </div>
         </div>
 
@@ -35,12 +36,12 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, onSelect, select
                 onClick={() => !isUnavailable && onSelect(course, option)}
                 className={`w-full flex items-center justify-between p-3 rounded-xl border text-sm font-medium transition-all relative overflow-hidden
                   ${isUnavailable 
-                    ? 'bg-gray-50 border-gray-100 text-gray-400 cursor-not-allowed opacity-60' 
+                    ? 'bg-neutral-700 border-neutral-600 text-neutral-400 cursor-not-allowed opacity-60' 
                     : isSelected
-                      ? 'border-indigo-600 bg-indigo-50 text-indigo-700 ring-1 ring-indigo-600'
+                      ? 'border-indigo-500 bg-indigo-900/50 text-indigo-300 ring-1 ring-indigo-500'
                       : isFree 
-                        ? 'border-red-200 bg-red-50 hover:bg-red-100 hover:border-red-300 text-red-700'
-                        : 'border-gray-200 hover:border-indigo-300 hover:bg-gray-50 text-gray-700'
+                        ? 'border-red-400 bg-red-900/30 hover:bg-red-900/50 hover:border-red-300 text-red-300'
+                        : 'border-neutral-700 hover:border-indigo-600 hover:bg-neutral-700 text-neutral-200'
                   }
                 `}
               >
@@ -54,7 +55,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, onSelect, select
                     <XCircle size={14} /> Indisponible
                   </span>
                 ) : isFree ? (
-                  <span className="flex items-center gap-2 text-lg font-extrabold text-red-600 animate-pulse-text">
+                  <span className="flex items-center gap-2 text-lg font-extrabold text-red-400 animate-pulse-text">
                      <Gift size={18} />
                      GRATUIT
                   </span>
@@ -70,7 +71,7 @@ export const CourseCard: React.FC<CourseCardProps> = ({ course, onSelect, select
       </div>
       
       {/* Decorative background element */}
-      <div className="absolute -bottom-4 -right-4 w-24 h-24 bg-gradient-to-br from-gray-100 to-transparent rounded-full opacity-50 pointer-events-none group-hover:scale-150 transition-transform duration-500" />
+      <div className="absolute -bottom-4 -right-4 w-24 h-24 bg-gradient-to-br from-neutral-700 to-transparent rounded-full opacity-50 pointer-events-none group-hover:scale-150 transition-transform duration-500" />
     </div>
   );
 };

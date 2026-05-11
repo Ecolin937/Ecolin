@@ -32,15 +32,15 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({ onSelectSlot }
   };
 
   return (
-    <div className="w-full max-w-md bg-white rounded-xl p-6">
-      <h3 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
-        <Calendar size={20} className="text-indigo-600" />
+    <div className="w-full max-w-md bg-neutral-800 rounded-xl p-6 text-neutral-50">
+      <h3 className="text-lg font-bold text-neutral-50 mb-4 flex items-center gap-2">
+        <Calendar size={20} className="text-indigo-400" />
         Choisissez un créneau
       </h3>
 
       {/* Date Selection */}
       <div className="mb-6">
-        <label className="block text-xs font-semibold text-gray-500 uppercase mb-2">Jours disponibles</label>
+        <label className="block text-xs font-semibold text-neutral-400 uppercase mb-2">Jours disponibles</label>
         <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
           {next7Days.map((date, idx) => {
             const isSelected = date.toDateString() === selectedDate.toDateString();
@@ -51,7 +51,7 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({ onSelectSlot }
                 className={`flex-shrink-0 flex flex-col items-center justify-center w-16 h-20 rounded-xl border transition-all
                   ${isSelected 
                     ? 'bg-indigo-600 text-white border-indigo-600 shadow-md' 
-                    : 'bg-white border-gray-200 text-gray-700 hover:border-indigo-300'
+                    : 'bg-neutral-900 border-neutral-700 text-neutral-200 hover:border-indigo-500'
                   }
                 `}
               >
@@ -65,7 +65,7 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({ onSelectSlot }
 
       {/* Time Selection */}
       <div className="mb-6">
-        <label className="block text-xs font-semibold text-gray-500 uppercase mb-2">Heures (Paris)</label>
+        <label className="block text-xs font-semibold text-neutral-400 uppercase mb-2">Heures (Paris)</label>
         <div className="grid grid-cols-4 gap-2">
           {timeSlots.map((time) => (
             <button
@@ -73,8 +73,8 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({ onSelectSlot }
               onClick={() => setSelectedTime(time)}
               className={`py-2 px-1 rounded-lg text-sm font-medium border transition-all
                 ${selectedTime === time
-                  ? 'bg-indigo-100 text-indigo-700 border-indigo-300 ring-2 ring-indigo-500 ring-offset-1'
-                  : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'
+                  ? 'bg-indigo-700 text-indigo-100 border-indigo-500 ring-2 ring-indigo-500 ring-offset-1 ring-offset-neutral-800'
+                  : 'bg-neutral-900 border-neutral-700 text-neutral-200 hover:bg-neutral-700'
                 }
               `}
             >
@@ -90,7 +90,7 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({ onSelectSlot }
         className={`w-full py-3 rounded-xl font-bold text-white transition-all flex items-center justify-center gap-2
           ${selectedTime 
             ? 'bg-indigo-600 hover:bg-indigo-700 shadow-lg' 
-            : 'bg-gray-300 cursor-not-allowed'
+            : 'bg-neutral-600 cursor-not-allowed'
           }
         `}
       >

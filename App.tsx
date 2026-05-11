@@ -1,21 +1,25 @@
-
 import React, { useState, useEffect } from 'react';
-import { CourseData, PricingOption, Subject, Booking, UserTier, UserProfile } from './types';
+import { motion, AnimatePresence } from 'framer-motion';
+import { CourseData, PricingOption, Subject, Booking, UserTier, UserProfile, Notification, AppSettings } from './types';
 import { COURSES } from './constants';
 import { CourseCard } from './components/CourseCard';
 import { AIToolbox } from './components/AIToolbox';
 import { AdminDashboard } from './components/AdminDashboard';
 import { BookingCalendar } from './components/BookingCalendar';
 import { SubscriptionSection } from './components/SubscriptionSection';
-import { SubscriptionCheckout } from './components/SubscriptionCheckout'; // Import new component
+import { SubscriptionCheckout } from './components/SubscriptionCheckout'; 
 import { EcolinChat } from './components/EcolinChat';
 import { MethodologySection } from './components/MethodologySection';
 import { CommunitySection } from './components/CommunitySection';
-import { ResourcesSection } from './components/ResourcesSection';
+import { DailyChallengesSection } from './components/DailyChallengesSection';
 import { TestimonialsSection } from './components/TestimonialsSection';
 import { FAQSection } from './components/FAQSection';
 import { LoginModal } from './components/LoginModal';
-import { ShoppingCart, Sparkles, GraduationCap, Loader2, Lock, X, Gift, CalendarCheck, CheckCircle, PartyPopper, Crown, User, LogOut, LogIn } from 'lucide-react';
+import { UserDashboard } from './components/UserDashboard'; // New Dashboard
+import { NotificationCenter } from './components/NotificationCenter'; // New Notifications
+
+import { ShoppingCart, Sparkles, GraduationCap, Loader2, Lock, X, Gift, CalendarCheck, CheckCircle, PartyPopper, Crown, User, LogOut, LogIn, Code, Globe, Zap, Heart, Bell } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 
 const App: React.FC = () => {
   const [selectedCourse, setSelectedCourse] = useState<CourseData | null>(COURSES[0]); 
@@ -26,10 +30,13 @@ const App: React.FC = () => {
   const [successMessage, setSuccessMessage] = useState({ title: "", sub: "" });
   const [showPromoModal, setShowPromoModal] = useState(false);
   
-  // User & Subscription State
+  // User & Subscription State with Persistence
   const [userTier, setUserTier] = useState<UserTier>(() => {
       const savedTier = localStorage.getItem('ecolin_userTier');
-      return (savedTier as UserTier) || UserTier.FREE;
+      if (savedTier === UserTier.PREMIUM || savedTier === UserTier.VIP) {
+          return savedTier;
+      }
+      return UserTier.FREE;
   });
 
   const [userProfile, setUserProfile] = useState<UserProfile | null>(() => {
@@ -39,6 +46,16 @@ const App: React.FC = () => {
 
   const [showSubscriptionPrompt, setShowSubscriptionPrompt] = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
+  
+  // View State (HOME, DASHBOARD, ADMIN)
+  const [currentView, setCurrentView] = useState<'HOME' | 'DASHBOARD' | 'ADMIN'>('HOME');
+
+  // Settings & Notifications
+  const [appSettings, setAppSettings] = useState<AppSettings>({ theme: 'indigo', notificationsEnabled: true, soundEnabled: false });
+  const [notifications, setNotifications] = useState<Notification[]>([
+     { id: '1', title: 'Bienvenue sur Ecolin', message: 'Découvrez nos nouvelles fonctionnalités IA.', date: new Date(), read: false, type: 'INFO' }
+  ]);
+  const [showNotifications, setShowNotifications] = useState(false);
 
   // CHECKOUT STATE
   const [showCheckout, setShowCheckout] = useState(false);
@@ -48,9 +65,8 @@ const App: React.FC = () => {
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [selectedTimeSlot, setSelectedTimeSlot] = useState<string | null>(null);
 
-  // State for Admin System
+  // State for Admin System (and User Dashboard history)
   const [bookings, setBookings] = useState<Booking[]>([]);
-  const [showAdmin, setShowAdmin] = useState(false);
 
   // Timer State
   const [timeLeft, setTimeLeft] = useState({ days: 6, hours: 11, minutes: 59, seconds: 7 });
@@ -69,13 +85,20 @@ const App: React.FC = () => {
   }, [userProfile]);
 
   useEffect(() => {
-    // FORCE Show Black Friday Promo on mount to ensure user sees it
     const promoTimer = setTimeout(() => {
         setShowPromoModal(true);
     }, 1500);
-
     return () => clearTimeout(promoTimer);
-  }, []); // Only run once on mount
+  }, []);
+
+  useEffect(() => {
+    if (userTier === UserTier.FREE) {
+      const subPromptTimer = setTimeout(() => {
+        setShowSubscriptionPrompt(true);
+      }, 3000); 
+      return () => clearTimeout(subPromptTimer);
+    }
+  }, [userTier]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -90,18 +113,42 @@ const App: React.FC = () => {
     return () => clearInterval(timer);
   }, []);
 
+  // --- Scroll Reveal Animations ---
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('revealed');
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.1, rootMargin: '0px 0px -50px 0px' }
+    );
+    document.querySelectorAll('.scroll-reveal').forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
+
+
   const handleCourseSelect = (course: CourseData, pricing: PricingOption) => {
     setSelectedCourse(course);
     setSelectedPricing(pricing);
-    // Reset slot selection when course changes
     setSelectedDate(null);
     setSelectedTimeSlot(null);
-    window.scrollTo({ top: 800, behavior: 'smooth' }); // Adjusted scroll position for new layout
+    
+    // Scroll to the area where the cart and AI tools are visible, within the courses section
+    setTimeout(() => {
+        document.getElementById('ai-tools')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 100);
   };
 
   const scrollToCourses = () => {
     setShowPromoModal(false);
-    document.getElementById('courses-section')?.scrollIntoView({ behavior: 'smooth' });
+    setCurrentView('HOME');
+    setTimeout(() => {
+        document.getElementById('courses-section')?.scrollIntoView({ behavior: 'smooth' });
+    }, 100);
   };
 
   const scrollToSubs = () => {
@@ -114,18 +161,15 @@ const App: React.FC = () => {
     setSelectedTimeSlot(time);
   };
 
-  // Step 1: User clicks subscribe -> Opens Checkout Modal
   const startCheckout = (planName: string, price: number, isYearly: boolean) => {
       setCheckoutData({ plan: planName, price, isYearly });
       setShowCheckout(true);
   };
 
-  // Step 2: User completed the 3-step checkout -> Starts loading
   const finalizeSubscription = () => {
-     setShowCheckout(false); // Close the checkout modal
-     setIsProcessingBooking(true); // Start the loading bar
+     setShowCheckout(false);
+     setIsProcessingBooking(true);
      
-     // 4 Seconds Processing for subscription
      setTimeout(() => {
         if (checkoutData) {
             const newBooking: Booking = {
@@ -135,19 +179,30 @@ const App: React.FC = () => {
               price: checkoutData.price,
               date: new Date(),
               timeSlot: "Activé",
-              customerName: userProfile ? userProfile.name : "Nouvel Abonné"
+              customerName: userProfile ? userProfile.name : "Nouvel Abonné",
+              status: 'COMPLETED'
             };
             setBookings(prev => [...prev, newBooking]);
             
-            // Upgrade User
             const newTier = checkoutData.plan.includes('VIP') ? UserTier.VIP : UserTier.PREMIUM;
             setUserTier(newTier);
+            localStorage.setItem('ecolin_userTier', newTier);
 
             setSuccessMessage({
                 title: "ABONNEMENT ACTIVÉ !",
                 sub: "Vous serez poursuivi par la suite pour le paiement."
             });
             setShowSuccessModal(true);
+            
+            // Add notification
+            setNotifications(prev => [{
+                id: Date.now().toString(),
+                title: "Bienvenue Membre " + newTier,
+                message: "Votre abonnement est actif. Profitez de vos avantages !",
+                date: new Date(),
+                read: false,
+                type: 'SUCCESS'
+            }, ...prev]);
         }
         setIsProcessingBooking(false);
      }, 4000);
@@ -157,9 +212,8 @@ const App: React.FC = () => {
     if (!selectedCourse || !selectedPricing || !selectedDate || !selectedTimeSlot) return;
 
     setIsProcessingBooking(true);
-    setShowBookingModal(false); // Close calendar immediately to show loader
+    setShowBookingModal(false);
     
-    // 6 Seconds Delay Logic
     setTimeout(() => {
         const newBooking: Booking = {
           id: Math.random().toString(36).substr(2, 9),
@@ -168,274 +222,446 @@ const App: React.FC = () => {
           price: selectedPricing.price || 0,
           date: selectedDate,
           timeSlot: selectedTimeSlot,
-          customerName: userProfile ? userProfile.name : "Client Invité"
+          customerName: userProfile ? userProfile.name : "Client Invité",
+          status: 'CONFIRMED'
         };
 
         setBookings(prev => [...prev, newBooking]);
-        
-        // Reset states
         setIsProcessingBooking(false);
         setSelectedPricing(null);
         setSelectedDate(null);
         setSelectedTimeSlot(null);
         
-        // Show Success Modal instead of alert
         setSuccessMessage({
             title: "COURS RÉSERVÉ !",
-            sub: "C'est validé ! L'équipe Ecolin a bien reçu votre demande. Un email de confirmation vient d'être envoyé."
+            sub: "C'est validé ! L'équipe Ecolin a bien reçu votre demande. Retrouvez-la dans votre tableau de bord."
         });
         setShowSuccessModal(true);
+        
+        // Add notification
+        setNotifications(prev => [{
+            id: Date.now().toString(),
+            title: "Réservation Confirmée",
+            message: `Votre cours de ${selectedCourse.subject} est prévu pour le ${selectedDate.toLocaleDateString()}.`,
+            date: new Date(),
+            read: false,
+            type: 'SUCCESS'
+        }, ...prev]);
+
     }, 6000);
   };
 
   const handleLogin = (profile: UserProfile) => {
       setUserProfile(profile);
       setShowLoginModal(false);
+      setNotifications(prev => [{
+         id: Date.now().toString(),
+         title: "Connexion réussie",
+         message: `Ravi de vous revoir, ${profile.name} !`,
+         date: new Date(),
+         read: false,
+         type: 'INFO'
+      }, ...prev]);
   };
 
   const handleLogout = () => {
       setUserProfile(null);
+      setCurrentView('HOME');
   }
 
-  // If Admin Mode is active
-  if (showAdmin) {
-    return <AdminDashboard bookings={bookings} onBack={() => setShowAdmin(false)} />;
+  // --- VIEW RENDERING ---
+
+  if (currentView === 'ADMIN') {
+    return <AdminDashboard bookings={bookings} onBack={() => setCurrentView('HOME')} />;
   }
 
+  // User Dashboard View
+  if (currentView === 'DASHBOARD' && userProfile) {
+     return (
+        <>
+            {/* Simple Header for Dashboard */}
+            <header className="bg-neutral-800 border-b border-neutral-700 sticky top-0 z-40">
+                <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+                    <button onClick={() => setCurrentView('HOME')} className="flex items-center gap-2 font-bold text-neutral-300 hover:text-indigo-400">
+                        <ArrowRight className="rotate-180" size={20} /> Retour au site
+                    </button>
+                    <span className="font-black text-xl text-indigo-400">Ecolin Dashboard</span>
+                </div>
+            </header>
+            <UserDashboard 
+                user={userProfile} 
+                tier={userTier} 
+                bookings={bookings}
+                settings={appSettings}
+                onUpdateSettings={setAppSettings}
+                onLogout={handleLogout}
+            />
+        </>
+     )
+  }
+
+  // Main Home View
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col font-sans text-slate-900 overflow-x-hidden">
+    <div className={`min-h-screen bg-neutral-900 flex flex-col font-sans text-neutral-50 overflow-x-hidden relative theme-${appSettings.theme}`}>
       
-      {/* Black Friday Top Banner - Flashing */}
-      <div className="animate-flash text-center py-3 px-4 text-sm font-extrabold tracking-widest uppercase z-30 cursor-pointer" onClick={() => setShowPromoModal(true)}>
+      {/* GLOBAL NOISE TEXTURE */}
+      <div className="fixed inset-0 pointer-events-none z-[1] bg-noise opacity-40"></div>
+
+      {/* GLOBAL DECORATIONS */}
+      <div className="fixed inset-0 pointer-events-none z-0">
+          <div className="absolute top-1/4 left-0 w-96 h-96 bg-purple-700 rounded-full blur-[128px] opacity-10 animate-float-delayed"></div>
+          <div className="absolute bottom-1/4 right-0 w-96 h-96 bg-blue-700 rounded-full blur-[128px] opacity-10 animate-float"></div>
+          <div className="absolute inset-0 bg-dot-pattern opacity-10"></div>
+          
+          <div className="absolute top-[10%] left-[10%] opacity-2 text-indigo-700 animate-float"><Code size={200} /></div>
+          <div className="absolute top-[60%] right-[5%] opacity-2 text-purple-700 animate-float-delayed"><Globe size={180} /></div>
+          <div className="absolute bottom-[10%] left-[20%] opacity-2 text-red-700 animate-float"><Heart size={150} /></div>
+      </div>
+
+      {/* Banner */}
+      <div className="animate-flash text-center py-3 px-4 text-sm font-extrabold tracking-widest uppercase z-30 cursor-pointer shadow-lg sticky top-0" onClick={() => setShowPromoModal(true)}>
         ⚡ OFFRE BLACK FRIDAY : COURS DE 15 MINUTES OFFERT | se termine dans {timeLeft.days}j {timeLeft.hours}h {timeLeft.minutes}m ⚡
       </div>
 
       {/* Header */}
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-40 bg-opacity-90 backdrop-blur-md animate-fade-in shadow-sm">
+      <header className="bg-neutral-800/80 border-b border-neutral-700/20 sticky top-12 z-40 backdrop-blur-xl animate-fade-in shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
           <div className="flex items-center gap-3 cursor-pointer hover:scale-105 transition-transform" onClick={() => window.location.reload()}>
-            <div className="bg-gradient-to-tr from-indigo-600 to-purple-600 p-2.5 rounded-xl shadow-lg">
+            <div className="bg-gradient-to-tr from-indigo-500 to-purple-500 p-2.5 rounded-xl shadow-lg shadow-indigo-500/30">
                 <GraduationCap className="text-white h-7 w-7" />
             </div>
-            <span className="text-2xl font-extrabold bg-clip-text text-transparent bg-gradient-to-r from-indigo-700 to-purple-700">
+            <span className="text-2xl font-black bg-clip-text text-transparent bg-gradient-to-r from-indigo-300 to-purple-300 tracking-tight">
               Ecolin
             </span>
           </div>
           
           <div className="flex items-center gap-4">
-             {/* User Tier Badge */}
+             {/* Live Status Indicator */}
+             <div className="hidden lg:flex items-center gap-2 bg-neutral-900/50 px-3 py-1.5 rounded-full border border-neutral-700/50">
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                </span>
+                <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest">Live AI Active</span>
+             </div>
+
+             {/* Notification Bell */}
+             <div className="relative">
+                <button 
+                    onClick={() => setShowNotifications(!showNotifications)}
+                    className="p-2 rounded-full hover:bg-neutral-700 transition relative"
+                >
+                    <Bell size={20} className="text-neutral-300" />
+                    {notifications.some(n => !n.read) && (
+                        <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-neutral-900 animate-pulse"></span>
+                    )}
+                </button>
+                {showNotifications && (
+                    <NotificationCenter 
+                        notifications={notifications} 
+                        onClose={() => setShowNotifications(false)}
+                        onMarkAsRead={(id) => setNotifications(prev => prev.map(n => n.id === id ? {...n, read: true} : n))}
+                    />
+                )}
+             </div>
+
              {userTier !== UserTier.FREE && (
-                 <div className="hidden md:flex items-center gap-2 px-4 py-1.5 rounded-full bg-yellow-100 text-yellow-800 text-xs font-bold border border-yellow-200 shadow-sm animate-pulse">
+                 <div className="hidden md:flex items-center gap-2 px-4 py-1.5 rounded-full bg-gradient-to-r from-yellow-100 to-yellow-200 text-yellow-800 text-xs font-bold border border-yellow-300 shadow-sm animate-pulse">
                     <Crown size={14} />
                     <span>MEMBRE {userTier}</span>
                  </div>
              )}
 
-            {/* Login / Profile Section */}
             {userProfile ? (
                 <div className="flex items-center gap-3">
-                    <div className="flex items-center gap-2">
+                    <button onClick={() => setCurrentView('DASHBOARD')} className="flex items-center gap-2 hover:bg-neutral-700 rounded-full pr-4 transition-all group">
                         {userProfile.avatarUrl ? (
-                            <img src={userProfile.avatarUrl} alt="Avatar" className="w-8 h-8 rounded-full border border-slate-200" />
+                            <img src={userProfile.avatarUrl} alt="Avatar" className="w-8 h-8 rounded-full border-2 border-neutral-900 shadow-sm" />
                         ) : (
-                            <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 font-bold">
+                            <div className="w-8 h-8 rounded-full bg-indigo-700 flex items-center justify-center text-indigo-100 font-bold border border-indigo-600">
                                 {userProfile.name.charAt(0)}
                             </div>
                         )}
-                        <span className="hidden sm:block text-sm font-medium text-slate-700">{userProfile.name}</span>
-                    </div>
-                    <button onClick={handleLogout} className="text-slate-400 hover:text-red-500 transition" title="Se déconnecter">
-                        <LogOut size={18} />
+                        <span className="hidden sm:block text-sm font-bold text-neutral-200 group-hover:text-indigo-400">{userProfile.name}</span>
                     </button>
                 </div>
             ) : (
                 <button 
                     onClick={() => setShowLoginModal(true)}
-                    className="flex items-center gap-2 bg-slate-900 text-white px-4 py-2 rounded-full text-sm font-bold hover:bg-slate-800 transition shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
+                    className="flex items-center gap-2 bg-indigo-600 text-white px-5 py-2.5 rounded-full text-sm font-bold hover:bg-indigo-700 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 animate-shine"
                 >
                     <LogIn size={16} />
                     <span className="hidden sm:inline">Se connecter</span>
                 </button>
             )}
-
-            <div className="hidden md:flex items-center gap-2 px-4 py-1.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold border border-indigo-100 shadow-sm">
-              <Sparkles size={14} />
-              <span>IA Powered</span>
-            </div>
           </div>
         </div>
       </header>
 
-      <main className="flex-grow">
-        {/* HUGE Hero Section */}
-        <div className="bg-[#1e1b4b] text-white min-h-[85vh] flex items-center justify-center relative overflow-hidden animate-fade-in px-4">
-          <div className="absolute top-0 left-0 w-full h-full overflow-hidden opacity-30 pointer-events-none">
-             <div className="absolute top-0 left-0 w-[800px] h-[800px] bg-indigo-600 rounded-full blur-[120px] -translate-x-1/2 -translate-y-1/2 mix-blend-screen"></div>
-             <div className="absolute bottom-0 right-0 w-[600px] h-[600px] bg-purple-600 rounded-full blur-[100px] translate-x-1/3 translate-y-1/3 mix-blend-screen"></div>
+      <main className="flex-grow relative z-10">
+        {/* HERO */}
+        <div className="bg-neutral-900 text-white min-h-[95vh] flex items-center justify-center relative overflow-hidden px-4 pb-20">
+          <div className="absolute inset-0 z-0">
+             <div className="absolute top-[-10%] left-[-10%] w-[60%] h-[60%] bg-indigo-600/20 rounded-full blur-[120px] animate-pulse"></div>
+             <div className="absolute bottom-[-10%] right-[-10%] w-[60%] h-[60%] bg-purple-600/20 rounded-full blur-[120px] animate-pulse-delayed"></div>
+             <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-10 mix-blend-overlay"></div>
           </div>
           
-          <div className="max-w-5xl mx-auto relative z-10 text-center flex flex-col items-center">
-            <div className="inline-block px-6 py-2 rounded-full bg-red-600 text-white text-sm font-black tracking-widest mb-8 animate-bounce shadow-red-500/50 shadow-lg border border-red-400">
-              PROMO EXCEPTIONNELLE
-            </div>
-            <h1 className="text-6xl md:text-8xl font-black tracking-tighter mb-8 leading-tight">
-              Apprenez avec <br/>
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 via-purple-300 to-pink-300">
-                Le Futur.
+          <motion.div 
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, ease: "easeOut" }}
+            className="max-w-6xl mx-auto relative z-10 text-center flex flex-col items-center"
+          >
+            <motion.div 
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ delay: 0.2, duration: 0.5 }}
+              className="inline-flex items-center gap-2 px-6 py-2 rounded-full bg-white/5 backdrop-blur-md border border-white/10 text-indigo-300 text-xs font-bold tracking-[0.3em] mb-8 uppercase shadow-2xl"
+            >
+              <Sparkles size={14} className="text-yellow-400" />
+              L'Éducation Réinventée par l'IA
+            </motion.div>
+
+            <h1 className="text-6xl md:text-[10rem] font-black tracking-tighter mb-8 leading-[0.85] drop-shadow-2xl">
+              <span className="block overflow-hidden">
+                <motion.span 
+                  initial={{ y: "100%" }}
+                  animate={{ y: 0 }}
+                  transition={{ delay: 0.4, duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+                  className="inline-block"
+                >
+                  Apprenez.
+                </motion.span>
+              </span>
+              <span className="block overflow-hidden">
+                <motion.span 
+                  initial={{ y: "100%" }}
+                  animate={{ y: 0 }}
+                  transition={{ delay: 0.5, duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+                  className="inline-block text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400"
+                >
+                  Maîtrisez.
+                </motion.span>
               </span>
             </h1>
-            <p className="text-xl md:text-2xl text-indigo-200 max-w-3xl mx-auto mb-12 font-light leading-relaxed">
-              Langues & Informatique propulsées par l'Intelligence Artificielle.
-              <br/>Réservez maintenant, maîtrisez demain.
-            </p>
-            <div className="flex flex-col md:flex-row gap-4">
+
+            <motion.p 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.8, duration: 1 }}
+              className="text-lg md:text-2xl text-neutral-400 max-w-2xl mx-auto mb-12 font-medium leading-relaxed"
+            >
+              Ecolin fusionne l'expertise humaine et la puissance de Gemini 3 pour une expérience d'apprentissage sans précédent.
+            </motion.p>
+
+            <motion.div 
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 1, duration: 0.5 }}
+              className="flex flex-col sm:flex-row gap-6"
+            >
                 <button 
-                onClick={scrollToCourses}
-                className="bg-white text-indigo-900 px-10 py-5 rounded-full font-bold text-xl shadow-[0_0_40px_rgba(255,255,255,0.3)] hover:shadow-[0_0_60px_rgba(255,255,255,0.5)] transition-all hover:scale-105 flex items-center gap-3"
+                  onClick={scrollToCourses}
+                  className="group relative bg-white text-black px-10 py-5 rounded-full font-black text-lg transition-all hover:scale-105 active:scale-95 overflow-hidden"
                 >
-                Voir les cours
-                <Sparkles className="text-yellow-500" />
+                  <span className="relative z-10 flex items-center gap-2">
+                    Commencer l'aventure <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
+                  </span>
+                  <div className="absolute inset-0 bg-gradient-to-r from-indigo-200 to-purple-200 opacity-0 group-hover:opacity-100 transition-opacity"></div>
                 </button>
                 <button 
-                onClick={() => document.getElementById('subscriptions')?.scrollIntoView({behavior: 'smooth'})}
-                className="bg-transparent border-2 border-indigo-300 text-indigo-100 px-10 py-5 rounded-full font-bold text-xl hover:bg-indigo-900/50 transition-all hover:scale-105 flex items-center gap-3"
+                  onClick={() => document.getElementById('subscriptions')?.scrollIntoView({behavior: 'smooth'})}
+                  className="bg-neutral-800/50 backdrop-blur-md border border-neutral-700 text-white px-10 py-5 rounded-full font-bold text-lg hover:bg-neutral-700 transition-all hover:scale-105 flex items-center gap-3"
                 >
-                Nos Abonnements
-                <Crown className="text-yellow-400" />
+                  Nos Offres <Crown className="text-yellow-400" />
                 </button>
-            </div>
+            </motion.div>
+          </motion.div>
+
+          {/* Floating Stats */}
+          <div className="absolute bottom-10 left-1/2 -translate-x-1/2 w-full max-w-4xl px-4 hidden md:flex justify-between items-center text-neutral-500 text-[10px] font-bold tracking-[0.2em] uppercase">
+             <div className="flex items-center gap-2"><div className="w-1 h-1 bg-indigo-500 rounded-full"></div> 15,000+ Étudiants</div>
+             <div className="flex items-center gap-2"><div className="w-1 h-1 bg-purple-500 rounded-full"></div> 98% Satisfaction</div>
+             <div className="flex items-center gap-2"><div className="w-1 h-1 bg-pink-500 rounded-full"></div> IA Gemini 3 Intégrée</div>
           </div>
         </div>
 
-        {/* SUBSCRIPTION SECTION */}
-        <div id="subscriptions" className="bg-slate-100 border-b border-slate-200">
-           <SubscriptionSection 
-              onSubscribe={startCheckout} 
-              userTier={userTier}
-           />
+          {/* Wave Divider Bottom */}
+          <div className="custom-shape-divider-bottom-1668172927">
+              <svg data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 120" preserveAspectRatio="none">
+                  <path d="M321.39,56.44c58-10.79,114.16-30.13,172-41.86,82.39-16.72,168.19-17.73,250.45-.39C823.78,31,906.67,72,985.66,92.83c70.05,18.48,146.53,26.09,214.34,3V0H0V27.35A600.21,600.21,0,0,0,321.39,56.44Z" fill="#262626"></path>
+              </svg>
+          </div>
+
+        {/* SUBSCRIPTIONS */}
+        <div className="bg-neutral-800 relative py-12">
+           <SubscriptionSection onSubscribe={startCheckout} userTier={userTier} />
+            {/* Wave Divider Bottom */}
+            <div className="custom-shape-divider-bottom-1668172927">
+                <svg data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 120" preserveAspectRatio="none">
+                    <path d="M321.39,56.44c58-10.79,114.16-30.13,172-41.86,82.39-16.72,168.19-17.73,250.45-.39C823.78,31,906.67,72,985.66,92.83c70.05,18.48,146.53,26.09,214.34,3V0H0V27.35A600.21,600.21,0,0,0,321.39,56.44Z" fill="#171717"></path>
+                </svg>
+            </div>
         </div>
 
-        {/* METHODOLOGY SECTION (Replaces Teachers) */}
+        {/* METHODOLOGY */}
         <MethodologySection />
+        
+        {/* DAILY CHALLENGES (REPLACES RESOURCES) */}
+        <DailyChallengesSection />
 
-        {/* RESOURCES SECTION */}
-        <ResourcesSection />
+        {/* BOOKING SECTION */}
+        <div id="courses-section" className="relative py-24 bg-neutral-900">
+          <div className="absolute top-0 left-0 w-full overflow-hidden leading-[0] transform rotate-180 -translate-y-1">
+               <svg data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 120" preserveAspectRatio="none">
+                  <path d="M321.39,56.44c58-10.79,114.16-30.13,172-41.86,82.39-16.72,168.19-17.73,250.45-.39C823.78,31,906.67,72,985.66,92.83c70.05,18.48,146.53,26.09,214.34,3V0H0V27.35A600.21,600.21,0,0,0,321.39,56.44Z" fill="#171717"></path>
+              </svg>
+          </div>
 
-        <div id="courses-section" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 border-t border-slate-200">
-          
-          <div className="grid lg:grid-cols-3 gap-12">
-            
-            {/* Left Column: Courses & Tools */}
-            <div className="lg:col-span-2 space-y-12 animate-slide-up animate-delay-200">
-              <div>
-                <h2 className="text-3xl font-bold text-gray-900 mb-8 flex items-center gap-3">
-                  <span className="bg-indigo-600 text-white w-10 h-10 rounded-xl flex items-center justify-center text-lg shadow-lg shadow-indigo-200">1</span>
-                  Choisissez votre discipline
-                </h2>
-                <div className="grid md:grid-cols-2 gap-6">
-                  {COURSES.map(course => (
-                    <CourseCard 
-                      key={course.id} 
-                      course={course} 
-                      selectedPricing={selectedCourse?.id === course.id ? selectedPricing : null}
-                      onSelect={handleCourseSelect}
-                    />
-                  ))}
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="grid lg:grid-cols-3 gap-12">
+              <div className="lg:col-span-2 space-y-12">
+                <div className="scroll-reveal animate-fade-in">
+                  <h2 className="text-4xl font-black text-neutral-50 mb-10 flex items-center gap-4">
+                    <span className="bg-indigo-600 text-white w-12 h-12 rounded-2xl flex items-center justify-center text-xl shadow-xl shadow-indigo-300">1</span>
+                    <span className="decorative-underline text-purple-400">Choisissez votre discipline</span>
+                  </h2>
+                  <div className="grid md:grid-cols-2 gap-8">
+                    {COURSES.map((course, idx) => (
+                      <CourseCard 
+                        key={course.id} 
+                        course={course} 
+                        selectedPricing={selectedCourse?.id === course.id ? selectedPricing : null}
+                        onSelect={handleCourseSelect}
+                        animationDelay={`animate-delay-${idx * 100}`}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                <div id="ai-tools" className="border-t border-neutral-700 pt-16">
+                   <AIToolbox 
+                      currentSubject={selectedCourse ? selectedCourse.subject : Subject.SPANISH} 
+                      userTier={userTier}
+                      onRequireSubscription={() => setShowSubscriptionPrompt(true)}
+                   />
                 </div>
               </div>
 
-              {/* AI Features Section */}
-              <div id="ai-tools" className="border-t border-slate-200 pt-12">
-                 <AIToolbox 
-                    currentSubject={selectedCourse ? selectedCourse.subject : Subject.SPANISH} 
-                    userTier={userTier}
-                    onRequireSubscription={() => setShowSubscriptionPrompt(true)}
-                 />
-              </div>
-            </div>
-
-            {/* Right Column: Sticky Summary & Booking */}
-            <div className="lg:col-span-1 animate-slide-up animate-delay-300">
-              <div className="sticky top-28 bg-white rounded-3xl shadow-2xl shadow-indigo-100 border border-slate-100 p-8">
-                <h2 className="text-2xl font-bold text-gray-900 mb-6 flex items-center gap-2">
-                  <ShoppingCart size={24} className="text-indigo-600"/>
-                  Votre Panier
-                </h2>
-                
-                {selectedPricing && selectedCourse ? (
-                  <div className="space-y-6 animate-fade-in">
-                    {/* Selected Course Info */}
-                    <div className="flex items-center gap-4 bg-slate-50 p-4 rounded-xl border border-slate-100">
-                      <div className="text-4xl bg-white p-2 rounded-lg shadow-sm">{selectedCourse.icon}</div>
-                      <div>
-                        <h3 className="font-bold text-lg text-slate-800">{selectedCourse.subject}</h3>
-                        <p className="text-indigo-600 text-sm font-medium">{selectedPricing.durationLabel}</p>
+              <div className="lg:col-span-1 scroll-reveal animate-slide-up animate-delay-300">
+                <div className="sticky top-40 bg-neutral-800/80 backdrop-blur-md rounded-[2.5rem] shadow-2xl shadow-neutral-800 border border-neutral-700 p-8">
+                  <h2 className="text-2xl font-bold text-neutral-50 mb-6 flex items-center gap-2">
+                    <ShoppingCart size={24} className="text-indigo-400"/>
+                    Votre Panier
+                  </h2>
+                  
+                  {selectedPricing && selectedCourse ? (
+                    <div className="space-y-6 animate-fade-in">
+                      <div className="flex items-center gap-4 bg-neutral-800 p-5 rounded-3xl border border-neutral-700">
+                        <div className="text-4xl bg-neutral-900 p-3 rounded-2xl shadow-sm">{selectedCourse.icon}</div>
+                        <div>
+                          <h3 className="font-bold text-neutral-50">{selectedCourse.subject}</h3>
+                          <p className="text-indigo-400 font-bold">{selectedPricing.durationLabel}</p>
+                        </div>
                       </div>
-                    </div>
 
-                    {/* Price Display */}
-                    <div className="flex justify-between items-end border-b border-slate-100 pb-4">
-                      <span className="text-gray-500 font-medium">Prix total</span>
-                      {selectedPricing.price === 0 ? (
-                            <span className="text-3xl font-black text-red-600 animate-pulse">0,00 €</span>
-                        ) : (
-                            <span className="text-3xl font-bold text-slate-900">
-                            {selectedPricing.price?.toFixed(2)} {selectedPricing.currency}
-                            </span>
-                        )}
-                    </div>
+                      <div className="flex justify-between items-end border-b border-neutral-700 pb-6">
+                        <span className="text-neutral-400 font-medium">Prix total</span>
+                        {selectedPricing.price === 0 ? (
+                              <span className="text-4xl font-black text-red-500 animate-pulse">0,00 €</span>
+                          ) : (
+                              <span className="text-4xl font-black text-neutral-50">
+                              {selectedPricing.price?.toFixed(2)} {selectedPricing.currency}
+                              </span>
+                          )}
+                      </div>
 
-                    <button 
-                      onClick={() => setShowBookingModal(true)}
-                      className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-xl transition-all shadow-lg shadow-indigo-200 hover:shadow-indigo-300 transform hover:-translate-y-1 flex items-center justify-center gap-2 group"
-                    >
-                      <CalendarCheck size={20} />
-                      Choisir une date
-                    </button>
-                    
-                    <p className="text-xs text-center text-gray-400">
-                      Satisfait ou remboursé.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="text-center py-12 text-gray-400 border-2 border-dashed border-gray-200 rounded-xl">
-                    <p>Veuillez sélectionner un cours et une durée à gauche.</p>
-                  </div>
-                )}
+                      <button 
+                        onClick={() => setShowBookingModal(true)}
+                        className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-5 rounded-2xl transition-all shadow-xl hover:shadow-2xl transform hover:-translate-y-1 flex items-center justify-center gap-3 text-lg animate-shine"
+                      >
+                        <CalendarCheck size={24} />
+                        Choisir une date
+                      </button>
+                      
+                      <p className="text-xs text-center text-neutral-400 font-medium">
+                        Satisfait ou remboursé.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="text-center py-12 text-neutral-400 border-2 border-dashed border-neutral-700 rounded-3xl">
+                      <p>Veuillez sélectionner un cours et une durée.</p>
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
 
+            </div>
           </div>
+            {/* Wave Divider Bottom */}
+            <div className="custom-shape-divider-bottom-1668172927">
+                <svg data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 120" preserveAspectRatio="none">
+                    <path d="M321.39,56.44c58-10.79,114.16-30.13,172-41.86,82.39-16.72,168.19-17.73,250.45-.39C823.78,31,906.67,72,985.66,92.83c70.05,18.48,146.53,26.09,214.34,3V0H0V27.35A600.21,600.21,0,0,0,321.39,56.44Z" fill="#262626"></path>
+                </svg>
+            </div>
         </div>
         
         {/* COMMUNITY SECTION */}
-        <CommunitySection />
+        <div className="bg-neutral-800 relative py-12">
+            <CommunitySection />
+            {/* Wave Divider Bottom */}
+            <div className="custom-shape-divider-bottom-1668172927">
+                <svg data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 120" preserveAspectRatio="none">
+                    <path d="M321.39,56.44c58-10.79,114.16-30.13,172-41.86,82.39-16.72,168.19-17.73,250.45-.39C823.78,31,906.67,72,985.66,92.83c70.05,18.48,146.53,26.09,214.34,3V0H0V27.35A600.21,600.21,0,0,0,321.39,56.44Z" fill="#171717"></path>
+                </svg>
+            </div>
+        </div>
 
-        {/* TESTIMONIALS */}
-        <TestimonialsSection />
+        {/* TESTIMONIALS SECTION */}
+        <div className="bg-neutral-900 relative py-12">
+            <TestimonialsSection />
+            {/* Wave Divider Bottom */}
+            <div className="custom-shape-divider-bottom-1668172927">
+                <svg data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 120" preserveAspectRatio="none">
+                    <path d="M321.39,56.44c58-10.79,114.16-30.13,172-41.86,82.39-16.72,168.19-17.73,250.45-.39C823.78,31,906.67,72,985.66,92.83c70.05,18.48,146.53,26.09,214.34,3V0H0V27.35A600.21,600.21,0,0,0,321.39,56.44Z" fill="#262626"></path>
+                </svg>
+            </div>
+        </div>
 
-        {/* FAQ */}
-        <FAQSection />
+        {/* FAQ SECTION */}
+        <div className="bg-neutral-800 relative py-12">
+            <FAQSection />
+            {/* Wave Divider Bottom */}
+            <div className="custom-shape-divider-bottom-1668172927">
+                <svg data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 120" preserveAspectRatio="none">
+                    <path d="M321.39,56.44c58-10.79,114.16-30.13,172-41.86,82.39-16.72,168.19-17.73,250.45-.39C823.78,31,906.67,72,985.66,92.83c70.05,18.48,146.53,26.09,214.34,3V0H0V27.35A600.21,600.21,0,0,0,321.39,56.44Z" fill="#171717"></path>
+                </svg>
+            </div>
+        </div>
+
 
       </main>
 
       {/* Footer */}
-      <footer className="bg-white border-t border-slate-200 py-12">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col items-center text-center text-gray-500">
-          <p className="mb-2 font-semibold text-slate-700">© 2024 Ecolin.</p>
-          <p className="text-sm mb-6">L'excellence sans diplôme, par le résultat.</p>
+      <footer className="scroll-reveal animate-fade-in py-16 bg-neutral-900 border-t border-neutral-700 relative z-20">
+        <div className="max-w-7xl mx-auto px-4 flex flex-col items-center text-center text-neutral-400">
+          <div className="bg-indigo-900 p-3 rounded-2xl mb-6">
+              <GraduationCap className="text-indigo-400 h-8 w-8" />
+          </div>
+          <p className="mb-2 font-bold text-neutral-50 text-lg">© 2024 Ecolin Education.</p>
+          <p className="text-sm mb-8">L'excellence sans diplôme, par le résultat.</p>
           
           <button 
-            onClick={() => setShowAdmin(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-medium transition-colors border border-slate-200"
+            onClick={() => setCurrentView('ADMIN')}
+            className="flex items-center gap-2 px-6 py-3 rounded-full bg-neutral-800 hover:bg-neutral-700 text-neutral-300 text-xs font-bold uppercase tracking-wider transition-colors border border-neutral-700"
           >
             <Lock size={12} />
-            Espace Admin
+            Accès Staff Uniquement
           </button>
         </div>
       </footer>
 
-      {/* Floating Chat */}
       <EcolinChat />
 
       {/* LOGIN MODAL */}
@@ -446,7 +672,7 @@ const App: React.FC = () => {
           />
       )}
 
-      {/* SUBSCRIPTION CHECKOUT MODAL */}
+      {/* CHECKOUT */}
       {showCheckout && checkoutData && (
          <SubscriptionCheckout 
             planName={checkoutData.plan}
@@ -457,25 +683,25 @@ const App: React.FC = () => {
          />
       )}
 
-      {/* Booking Calendar Modal */}
+      {/* Booking Calendar */}
       {showBookingModal && !isProcessingBooking && (
-         <div className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 backdrop-blur-sm p-4">
-            <div className="bg-white rounded-2xl shadow-2xl p-2 animate-in zoom-in-95 duration-200 relative">
+         <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 backdrop-blur-md p-4">
+            <div className="bg-neutral-800 rounded-[2rem] shadow-2xl p-2 animate-zoom-in relative">
                <button 
                  onClick={() => setShowBookingModal(false)}
-                 className="absolute -top-3 -right-3 bg-white text-gray-800 p-2 rounded-full shadow-lg hover:bg-gray-100 z-10"
+                 className="absolute -top-4 -right-4 bg-neutral-900 text-neutral-50 p-3 rounded-full shadow-lg hover:bg-neutral-700 z-10"
                >
-                 <X size={20} />
+                 <X size={24} />
                </button>
                <BookingCalendar onSelectSlot={handleSlotSelect} />
                {selectedDate && selectedTimeSlot && (
-                  <div className="p-4 border-t border-gray-100 mt-2">
-                     <p className="text-center text-sm text-gray-600 mb-4">
-                        Vous avez choisi le <strong>{selectedDate.toLocaleDateString()}</strong> à <strong>{selectedTimeSlot}</strong>.
+                  <div className="p-6 border-t border-neutral-700 mt-2">
+                     <p className="text-center text-neutral-300 mb-6 font-medium">
+                        Vous avez choisi le <strong className="text-indigo-400">{selectedDate.toLocaleDateString()}</strong> à <strong className="text-indigo-400">{selectedTimeSlot}</strong>.
                      </p>
                      <button 
                        onClick={confirmBooking}
-                       className="w-full bg-green-600 text-white py-3 rounded-xl font-bold hover:bg-green-700 shadow-lg shadow-green-200"
+                       className="w-full bg-green-600 text-white py-4 rounded-xl font-bold hover:bg-green-700 shadow-xl shadow-green-200 transition-all transform hover:-translate-y-1 animate-shine"
                      >
                        Confirmer la commande
                      </button>
@@ -485,98 +711,79 @@ const App: React.FC = () => {
          </div>
       )}
 
-      {/* Processing Loader Modal */}
+      {/* Loader */}
       {isProcessingBooking && (
-        <div className="fixed inset-0 bg-white z-[60] flex flex-col items-center justify-center p-8">
+        <div className="fixed inset-0 bg-neutral-900/90 backdrop-blur-xl z-[60] flex flex-col items-center justify-center p-8">
             <div className="w-24 h-24 mb-8 relative">
-                <div className="absolute inset-0 border-4 border-indigo-100 rounded-full"></div>
-                <div className="absolute inset-0 border-4 border-indigo-600 rounded-full border-t-transparent animate-spin"></div>
+                <div className="absolute inset-0 border-4 border-indigo-700 rounded-full"></div>
+                <div className="absolute inset-0 border-4 border-indigo-500 rounded-full border-t-transparent animate-spin"></div>
             </div>
-            
-            <h3 className="text-3xl font-black mb-4 text-slate-900">Veuillez patienter</h3>
-            <p className="text-slate-500 mb-12 text-lg text-center max-w-md">
+            <h3 className="text-4xl font-black mb-4 text-neutral-50 tracking-tight">Veuillez patienter</h3>
+            <p className="text-neutral-300 mb-12 text-xl text-center max-w-md font-light">
               Nous préparons votre expérience Ecolin...
             </p>
-            
-            <div className="w-full max-w-md bg-gray-100 rounded-full h-3 overflow-hidden">
-              <div 
-                  className="bg-gradient-to-r from-indigo-500 to-purple-500 h-3 rounded-full" 
-                  style={{
-                      width: '100%', 
-                      transition: 'width 6s linear',
-                      animation: 'progress 6s linear forwards'
-                  }}
-              ></div>
-              <style>{`
-                @keyframes progress {
-                  from { width: 0%; }
-                  to { width: 100%; }
-                }
-              `}</style>
+            <div className="w-full max-w-md bg-neutral-800 rounded-full h-4 overflow-hidden p-1 shadow-inner">
+              <div className="bg-gradient-to-r from-indigo-500 to-purple-500 h-full rounded-full animate-[progress_6s_linear_forwards]" style={{width: '0%'}}></div>
+              <style>{`@keyframes progress { to { width: 100%; } }`}</style>
             </div>
         </div>
       )}
 
-      {/* SUCCESS MODAL */}
+      {/* Success Modal */}
       {showSuccessModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-90 z-[100] flex items-center justify-center p-4 backdrop-blur-md">
-           <div className="bg-white rounded-[2.5rem] p-8 md:p-12 max-w-md w-full text-center animate-slide-up shadow-[0_0_60px_rgba(255,255,255,0.3)] relative overflow-hidden">
+        <div className="fixed inset-0 bg-black/90 z-[100] flex items-center justify-center p-4 backdrop-blur-lg">
+           <div className="bg-neutral-800 rounded-[3rem] p-10 md:p-14 max-w-lg w-full text-center animate-slide-up shadow-[0_0_100px_rgba(255,255,255,0.2)] relative overflow-hidden border-4 border-neutral-700/50">
               
-              {/* Confetti Generation */}
-              {Array.from({ length: 30 }).map((_, i) => (
-                <div 
-                    key={i} 
-                    className="confetti"
-                    style={{
-                        left: `${Math.random() * 100}%`,
-                        backgroundColor: ['#ef4444', '#3b82f6', '#10b981', '#f59e0b'][Math.floor(Math.random() * 4)],
-                        animationDelay: `${Math.random() * 2}s`
-                    }}
-                ></div>
+              {Array.from({ length: 40 }).map((_, i) => (
+                <div key={i} className="confetti" style={{
+                    left: `${Math.random() * 100}%`,
+                    backgroundColor: ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6'][Math.floor(Math.random() * 5)],
+                    animationDelay: `${Math.random() * 2}s`
+                }}></div>
               ))}
 
-              <div className="w-28 h-28 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6 animate-[bounce_1s_infinite] shadow-green-200 shadow-xl">
-                 <CheckCircle size={64} className="text-green-600" />
+              <div className="w-32 h-32 bg-green-700 rounded-full flex items-center justify-center mx-auto mb-8 animate-[bounce_1s_infinite] shadow-2xl shadow-green-900">
+                 <CheckCircle size={72} className="text-green-300" strokeWidth={2.5} />
               </div>
               
-              <h2 className="text-3xl md:text-4xl font-black text-slate-900 mb-4 tracking-tight uppercase">{successMessage.title}</h2>
-              <p className="text-slate-600 text-lg mb-8 leading-relaxed font-medium">
+              <h2 className="text-4xl md:text-5xl font-black text-neutral-50 mb-6 tracking-tighter uppercase">{successMessage.title}</h2>
+              <p className="text-neutral-300 text-lg mb-10 leading-relaxed font-medium">
                 {successMessage.sub}
               </p>
 
               <button 
                 onClick={() => setShowSuccessModal(false)}
-                className="w-full bg-slate-900 text-white font-bold py-5 rounded-2xl hover:bg-slate-800 transition-all hover:scale-105 shadow-xl flex items-center justify-center gap-2"
+                className="w-full bg-indigo-600 text-white font-bold py-6 rounded-2xl hover:bg-indigo-700 transition-all hover:scale-105 shadow-2xl flex items-center justify-center gap-3 text-xl animate-shine"
               >
-                <PartyPopper size={24} className="text-yellow-400" />
+                <PartyPopper size={28} className="text-yellow-400" />
                 Génial, merci !
               </button>
            </div>
         </div>
       )}
 
-      {/* SUBSCRIPTION PROMPT MODAL */}
+      {/* Subscription Prompt */}
       {showSubscriptionPrompt && (
           <div className="fixed inset-0 z-[80] flex items-center justify-center p-4">
-              <div className="absolute inset-0 bg-black bg-opacity-80 backdrop-blur-sm" onClick={() => setShowSubscriptionPrompt(false)}></div>
-              <div className="relative bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full text-center animate-slide-up">
-                  <div className="w-16 h-16 bg-yellow-100 rounded-full flex items-center justify-center mx-auto mb-4 text-yellow-600 animate-pulse">
-                      <Crown size={32} />
+              <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" onClick={() => setShowSubscriptionPrompt(false)}></div>
+              <div className="relative bg-neutral-800 rounded-3xl shadow-2xl p-8 max-w-md w-full text-center animate-slide-up border border-neutral-700/20">
+                  <div className="w-20 h-20 bg-gradient-to-br from-yellow-700 to-yellow-800 rounded-full flex items-center justify-center mx-auto mb-6 text-yellow-300 animate-pulse shadow-lg shadow-yellow-900">
+                      <Crown size={40} />
                   </div>
-                  <h3 className="text-2xl font-bold mb-2">Rejoignez l'élite Ecolin</h3>
-                  <p className="text-gray-500 mb-6">
-                      Pour accéder à la puissance de l'IA et aux cours illimités, choisissez un abonnement.
+                  <h3 className="text-3xl font-black mb-3 text-neutral-50">Rejoignez l'élite.</h3>
+                  <p className="text-neutral-300 mb-8 font-medium">
+                      Débloquez la puissance de l'IA et les cours illimités maintenant.
                   </p>
-                  <div className="space-y-3">
+                  <div className="space-y-4">
                       <button 
                         onClick={scrollToSubs}
-                        className="w-full bg-indigo-600 text-white py-3 rounded-xl font-bold hover:bg-indigo-700 transition shadow-lg shadow-indigo-200"
+                        className="w-full bg-indigo-600 text-white py-4 rounded-xl font-bold hover:bg-indigo-700 transition shadow-xl shadow-indigo-800 transform hover:-translate-y-1 animate-shine"
                       >
                           Voir les offres PREMIUM
                       </button>
                       <button 
                         onClick={() => setShowSubscriptionPrompt(false)}
-                        className="w-full text-gray-400 py-2 text-sm hover:text-gray-800"
+                        className="w-full text-neutral-400 py-2 text-sm hover:text-neutral-100 font-medium"
                       >
                           Je veux juste regarder
                       </button>
@@ -585,51 +792,41 @@ const App: React.FC = () => {
           </div>
       )}
 
-      {/* Black Friday Promo Modal */}
+      {/* Promo Modal */}
       {showPromoModal && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
-           <div className="absolute inset-0 bg-black bg-opacity-90 backdrop-blur-md" onClick={() => setShowPromoModal(false)}></div>
-           <div className="relative bg-white rounded-[2rem] shadow-2xl max-w-lg w-full overflow-hidden animate-slide-up transform transition-all">
-              <button 
-                onClick={() => setShowPromoModal(false)}
-                className="absolute top-4 right-4 p-2 bg-white/20 hover:bg-white/40 rounded-full text-white z-20"
-              >
-                <X size={24} />
-              </button>
+           <div className="absolute inset-0 bg-black/90 backdrop-blur-md" onClick={() => setShowPromoModal(false)}></div>
+           <div className="relative bg-neutral-800 rounded-[2.5rem] shadow-2xl max-w-lg w-full overflow-hidden animate-slide-up transform transition-all border border-neutral-700/20">
+              <button onClick={() => setShowPromoModal(false)} className="absolute top-6 right-6 p-2 bg-neutral-700/20 hover:bg-neutral-600/40 rounded-full text-white z-20 transition"><X size={24} /></button>
 
-              <div className="bg-black text-white p-10 relative overflow-hidden">
-                 <div className="absolute inset-0 bg-gradient-to-br from-red-600 to-black opacity-80"></div>
+              <div className="bg-black text-white p-12 relative overflow-hidden">
+                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_var(--tw-gradient-stops))] from-red-600 via-black to-black opacity-90"></div>
                  <div className="relative z-10 flex flex-col items-center">
-                    <Gift size={48} className="mb-4 text-yellow-400 animate-bounce" />
-                    <h2 className="text-4xl font-black mb-2 italic">BLACK FRIDAY</h2>
-                    <div className="bg-yellow-400 text-black font-bold px-4 py-1 text-sm uppercase tracking-wider rounded-sm">Offre Limitée</div>
+                    <Gift size={64} className="mb-6 text-yellow-400 animate-bounce drop-shadow-lg" />
+                    <h2 className="text-5xl font-black mb-3 italic tracking-tighter">BLACK FRIDAY</h2>
+                    <div className="bg-yellow-400 text-black font-black px-4 py-1.5 text-sm uppercase tracking-widest rounded-sm shadow-lg transform -rotate-2">Offre Limitée</div>
                  </div>
               </div>
 
-              <div className="p-8 text-center bg-white">
-                 <p className="text-2xl font-bold text-gray-800 mb-6">
-                    1 Cours de 15 min <span className="text-red-600 underline decoration-4 decoration-yellow-400">OFFERT</span>
+              <div className="p-10 text-center bg-neutral-900 relative">
+                 <p className="text-2xl font-bold text-neutral-50 mb-8">
+                    1 Cours de 15 min <br/><span className="text-red-500 text-4xl font-black underline decoration-4 decoration-yellow-400">OFFERT</span>
                  </p>
 
-                 <div className="flex justify-center gap-3 mb-8">
-                    {[
-                       { val: timeLeft.days, label: "Jours" },
-                       { val: timeLeft.hours, label: "Heures" },
-                       { val: timeLeft.minutes, label: "Min" },
-                       { val: timeLeft.seconds, label: "Sec" }
-                    ].map((item, i) => (
-                        <div key={i} className="bg-slate-100 p-3 rounded-xl min-w-[70px] border border-slate-200">
-                           <div className="text-2xl font-black font-mono text-slate-900">{item.val}</div>
-                           <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{item.label}</div>
+                 <div className="flex justify-center gap-3 mb-10">
+                    {[{ val: timeLeft.days, label: "Jours" }, { val: timeLeft.hours, label: "Heures" }, { val: timeLeft.minutes, label: "Min" }, { val: timeLeft.seconds, label: "Sec" }].map((item, i) => (
+                        <div key={i} className="bg-neutral-800 p-3 rounded-2xl min-w-[70px] border border-neutral-700 shadow-sm">
+                           <div className="text-3xl font-black font-mono text-neutral-50">{item.val}</div>
+                           <div className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider">{item.label}</div>
                         </div>
                     ))}
                  </div>
 
                  <button 
                     onClick={scrollToCourses}
-                    className="w-full bg-black text-white text-xl font-bold py-5 rounded-2xl shadow-xl hover:bg-gray-900 transition-all transform hover:scale-[1.02]"
+                    className="w-full bg-indigo-600 text-white text-xl font-bold py-5 rounded-2xl shadow-xl hover:bg-indigo-700 transition-all transform hover:scale-[1.02] flex items-center justify-center gap-2 animate-shine"
                  >
-                    J'EN PROFITE MAINTENANT
+                    J'EN PROFITE <ArrowRight size={20} />
                  </button>
               </div>
            </div>

@@ -1,4 +1,3 @@
-
 export enum Subject {
   SPANISH = 'Espagnol',
   FRENCH = 'Français',
@@ -41,7 +40,8 @@ export interface Booking {
   price: number;
   date: Date;
   timeSlot: string; // New field for selected time
-  customerName: string; 
+  customerName: string;
+  status?: 'CONFIRMED' | 'CANCELLED' | 'COMPLETED';
 }
 
 export interface SubscriptionPlan {
@@ -80,7 +80,10 @@ export enum AIFeatureType {
   MUSIC_RECOMMENDER = 'MUSIC_RECOMMENDER',
   CODE_REVIEW = 'CODE_REVIEW',
   INTERVIEW_SIM = 'INTERVIEW_SIM',
-  IDIOMS = 'IDIOMS'
+  IDIOMS = 'IDIOMS',
+  // NEW GENAI FEATURES
+  STORY_GENERATOR = 'STORY_GENERATOR',
+  IMAGE_ANALYSIS = 'IMAGE_ANALYSIS'
 }
 
 export interface AITool {
@@ -89,9 +92,27 @@ export interface AITool {
   icon: any; // Lucide icon component
   description: string;
   allowedSubjects: Subject[]; // If empty, allowed for all
+  isMultimodal?: boolean; // Accepts images
 }
 
 export interface ChatMessage {
   role: 'user' | 'model';
   text: string;
+}
+
+export interface Notification {
+  id: string;
+  title: string;
+  message: string;
+  date: Date;
+  read: boolean;
+  type: 'INFO' | 'SUCCESS' | 'WARNING';
+}
+
+export type ThemeColor = 'indigo' | 'purple' | 'blue' | 'emerald' | 'rose';
+
+export interface AppSettings {
+  theme: ThemeColor;
+  notificationsEnabled: boolean;
+  soundEnabled: boolean;
 }

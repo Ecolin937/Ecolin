@@ -1,4 +1,5 @@
 
+
 import React, { useState } from 'react';
 import { X, ShieldCheck, ArrowLeft, Loader2 } from 'lucide-react';
 import { UserProfile } from '../types';
@@ -34,7 +35,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ onLogin, onClose }) => {
     if (!email || !password) return;
 
     setIsLoading(true);
-    // Simulation of network request
+    // Simulation of network request (2 seconds)
     setTimeout(() => {
         onLogin({
             name: email.split('@')[0] || 'Utilisateur Ecolin',
@@ -43,45 +44,46 @@ export const LoginModal: React.FC<LoginModalProps> = ({ onLogin, onClose }) => {
             avatarUrl: `https://ui-avatars.com/api/?name=${email.split('@')[0]}&background=random`
         });
         setIsLoading(false);
-    }, 1500);
+    }, 2000);
   };
 
   const getProviderColor = (p: string | null) => {
       switch(p) {
-          case 'Google': return 'text-blue-600';
-          case 'Facebook': return 'text-blue-700';
-          case 'Microsoft': return 'text-orange-600';
-          case 'Apple': return 'text-black';
-          default: return 'text-indigo-600';
+          case 'Google': return 'text-blue-400';
+          case 'Facebook': return 'text-blue-300';
+          case 'Microsoft': return 'text-orange-300';
+          case 'Apple': return 'text-white';
+          default: return 'text-indigo-400';
       }
   };
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose}></div>
-      <div className="relative bg-white rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-slide-up">
+      <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={!isLoading ? onClose : undefined}></div>
+      <div className="relative bg-neutral-800 rounded-3xl shadow-2xl w-full max-w-md overflow-hidden animate-slide-up text-neutral-50">
         
         <button 
             onClick={onClose}
-            className="absolute top-4 right-4 p-2 bg-gray-100 rounded-full hover:bg-gray-200 transition z-10"
+            disabled={isLoading}
+            className="absolute top-4 right-4 p-2 bg-neutral-700 rounded-full hover:bg-neutral-600 transition z-10 disabled:opacity-50"
         >
-            <X size={20} className="text-gray-600" />
+            <X size={20} className="text-neutral-300" />
         </button>
 
         {step === 'SELECT_PROVIDER' ? (
             <div className="p-8 text-center">
-                <div className="w-16 h-16 bg-indigo-50 rounded-2xl flex items-center justify-center mx-auto mb-6 transform rotate-3">
-                    <ShieldCheck size={32} className="text-indigo-600" />
+                <div className="w-16 h-16 bg-indigo-900 rounded-2xl flex items-center justify-center mx-auto mb-6 transform rotate-3">
+                    <ShieldCheck size={32} className="text-indigo-400" />
                 </div>
                 
-                <h2 className="text-2xl font-black text-slate-900 mb-2">Bienvenue chez Ecolin</h2>
-                <p className="text-slate-500 mb-8">Connectez-vous pour sauvegarder votre progression et accéder à vos avantages.</p>
+                <h2 className="text-2xl font-black text-neutral-50 mb-2">Bienvenue chez Ecolin</h2>
+                <p className="text-neutral-300 mb-8">Connectez-vous pour sauvegarder votre progression et accéder à vos avantages.</p>
 
                 <div className="space-y-3">
                     {/* Google */}
                     <button 
                         onClick={() => handleProviderClick('Google')}
-                        className="w-full flex items-center justify-center gap-3 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold py-3 rounded-xl transition-all shadow-sm hover:shadow-md"
+                        className="w-full flex items-center justify-center gap-3 bg-neutral-900 border border-neutral-700 hover:bg-neutral-700 text-neutral-50 font-bold py-3 rounded-xl transition-all shadow-sm hover:shadow-md"
                     >
                         <svg className="w-5 h-5" viewBox="0 0 24 24">
                             <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
@@ -95,7 +97,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ onLogin, onClose }) => {
                     {/* Microsoft */}
                     <button 
                         onClick={() => handleProviderClick('Microsoft')}
-                        className="w-full flex items-center justify-center gap-3 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold py-3 rounded-xl transition-all shadow-sm hover:shadow-md"
+                        className="w-full flex items-center justify-center gap-3 bg-neutral-900 border border-neutral-700 hover:bg-neutral-700 text-neutral-50 font-bold py-3 rounded-xl transition-all shadow-sm hover:shadow-md"
                     >
                         <svg className="w-5 h-5" viewBox="0 0 23 23">
                             <path fill="#f3f3f3" d="M0 0h23v23H0z"/>
@@ -121,7 +123,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ onLogin, onClose }) => {
                     {/* Apple */}
                     <button 
                         onClick={() => handleProviderClick('Apple')}
-                        className="w-full flex items-center justify-center gap-3 bg-black hover:bg-gray-900 text-white font-bold py-3 rounded-xl transition-all shadow-sm hover:shadow-md"
+                        className="w-full flex items-center justify-center gap-3 bg-neutral-950 hover:bg-neutral-900 text-white font-bold py-3 rounded-xl transition-all shadow-sm hover:shadow-md"
                     >
                         <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
                             <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.74 1.18 0 2.45-1.62 3.75-1.44 2.54.28 4.29 2.01 4.29 2.01-.07.07-2.75 1.6-2.75 4.9 0 3.06 2.67 4.22 2.67 4.22-.46 1.35-1.42 2.76-2.92 4.43-1.5 1.67-3.08 1.84-3.5 1.84h-.08c-.42 0-2 .17-3.5-1.5z"/>
@@ -131,7 +133,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({ onLogin, onClose }) => {
                     </button>
                 </div>
 
-                <p className="mt-8 text-xs text-slate-400">
+                <p className="mt-8 text-xs text-neutral-400">
                     En continuant, vous acceptez nos Conditions Générales et notre Politique de Confidentialité.
                 </p>
             </div>
@@ -139,47 +141,55 @@ export const LoginModal: React.FC<LoginModalProps> = ({ onLogin, onClose }) => {
             <div className="p-8">
                 <button 
                     onClick={handleBack}
-                    className="flex items-center gap-2 text-slate-500 hover:text-slate-800 text-sm font-bold mb-6"
+                    disabled={isLoading}
+                    className="flex items-center gap-2 text-neutral-300 hover:text-neutral-50 text-sm font-bold mb-6 disabled:opacity-50"
                 >
                     <ArrowLeft size={16} />
                     Retour
                 </button>
 
-                <h2 className="text-xl font-bold text-slate-900 mb-6 flex items-center gap-2">
+                <h2 className="text-xl font-bold text-neutral-50 mb-6 flex items-center gap-2">
                     Connexion via <span className={getProviderColor(selectedProvider)}>{selectedProvider}</span>
                 </h2>
 
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">Adresse email</label>
+                        <label className="block text-sm font-medium text-neutral-200 mb-1">Adresse email</label>
                         <input 
                             type="email" 
                             required
+                            disabled={isLoading}
                             value={email}
                             onChange={(e) => setEmail(e.target.value)}
                             placeholder="votre@email.com"
-                            className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition"
+                            className="w-full px-4 py-3 rounded-xl border border-neutral-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-700 outline-none transition bg-neutral-900 text-neutral-50 disabled:bg-neutral-800"
                         />
                     </div>
                     
                     <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">Mot de passe</label>
+                        <label className="block text-sm font-medium text-neutral-200 mb-1">Mot de passe</label>
                         <input 
                             type="password" 
                             required
+                            disabled={isLoading}
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
                             placeholder="••••••••"
-                            className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition"
+                            className="w-full px-4 py-3 rounded-xl border border-neutral-700 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-700 outline-none transition bg-neutral-900 text-neutral-50 disabled:bg-neutral-800"
                         />
                     </div>
 
                     <button 
                         type="submit"
                         disabled={isLoading}
-                        className="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-xl transition-all shadow-lg flex items-center justify-center gap-2 mt-4"
+                        className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-xl transition-all shadow-lg flex items-center justify-center gap-2 mt-4"
                     >
-                        {isLoading ? <Loader2 size={20} className="animate-spin" /> : 'Se connecter'}
+                        {isLoading ? (
+                            <>
+                                <Loader2 size={20} className="animate-spin" />
+                                Veuillez patienter...
+                            </>
+                        ) : 'Se connecter'}
                     </button>
                 </form>
             </div>
